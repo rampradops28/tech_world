@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tech World</title>
+  <!-- space-black from the very first moment, so a refresh never flashes white -->
+  <style>html, body { background: #020309; }</style>
+  <link rel="stylesheet" href="engine/style.css">
+  <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }</script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="crosshair" class="hidden"></div>
+
+  <div id="hud">
+    <div id="hud-title"><span id="hud-emoji">🌍</span> <span id="hud-name">Tech World</span></div>
+    <div id="hud-tech">Press M for the map</div>
+    <div id="hud-keys">WASD walk · Shift run · E talk / look closer · L level · T lesson · Q quiz · M map · N day/night · V voice · G quality · P together · Esc free the mouse</div>
+  </div>
+
+  <!-- day, night, or follow the computer's clock (N) -->
+  <div id="daynight"></div>
+
+  <div id="prompt" class="hidden"></div>
+  <div id="clickhint" class="hidden">Click the world to walk · Esc frees the mouse for the buttons</div>
+  <div id="toasts"></div>
+
+  <!-- the guide's speech bubble, placed above the guide's head every frame -->
+  <div id="bubble" class="hidden">
+    <div class="bubble-name"><span id="bubble-who"></span><button id="btn-voice" title="Voice on/off (V)">🔇</button></div>
+    <div id="bubble-text"></div>
+  </div>
+
+  <aside id="panel" class="ui-card hidden">
+    <header>
+      <span id="panel-emoji"></span>
+      <div><b id="panel-name"></b><small id="panel-tech"></small></div>
+      <button id="panel-collapse" title="Collapse">–</button>
+    </header>
+    <div id="panel-body">
+      <button id="btn-level" class="level-chip" title="Change level (L)"></button>
+      <div class="row">
+        <button id="btn-lesson" class="primary">▶ Lesson <kbd>T</kbd></button>
+        <button id="btn-quiz">📝 Quiz <kbd>Q</kbd></button>
+      </div>
+      <section id="panel-controls"></section>
+      <section>
+        <h3>🏆 Challenges</h3>
+        <ul id="panel-challenges"></ul>
+      </section>
+      <section id="panel-progress"></section>
+    </div>
+  </aside>
+
+  <div id="card" class="ui-card hidden">
+    <div class="card-head">
+      <span class="card-emoji"></span>
+      <div><h2 class="card-title"></h2><div class="card-term"></div></div>
+      <button class="card-close" title="Close (E or Esc)">✕</button>
+    </div>
+    <div class="card-diagram"></div>
+    <p class="card-what"></p>
+    <div class="card-analogy"></div>
+    <details class="card-code"><summary>💻 Real code and config</summary><pre class="card-example"></pre></details>
+    <div class="card-try"><span class="card-try-text"></span><button class="card-act hidden"></button></div>
+    <div class="card-nav hidden">
+      <button class="card-prev">◀ Back</button>
+      <span class="card-step"></span>
+      <button class="card-next primary">Next ▶</button>
+    </div>
+  </div>
+
+  <div id="levels" class="overlay hidden"><div class="levels-box ui-card"></div></div>
+  <div id="quiz" class="overlay hidden"><div class="quiz-box ui-card"></div></div>
+
+  <!-- Rambo's adventure map (drawn in 3D by engine/advmap.js): Rambo's speech bubble, the place you point at, a hint -->
+  <div id="advmap" class="hidden">
+    <div id="map-say" class="hidden"><div id="map-say-who" class="bubble-name"></div><div id="map-say-text"></div></div>
+    <div id="map-tip" class="ui-card hidden"></div>
+    <div id="map-hint" class="hidden"></div>
+    <button id="map-back" class="hidden"></button>
+  </div>
+  <button id="btn-map" title="Rambo's map (M)">🗺️ Map <kbd>M</kbd></button>
+
+  <!-- the way in: outer space, a cartoon Earth, and the guide's question -->
+  <div id="intro">
+    <div class="intro-title">
+      <h1>TECH WORLD</h1>
+      <p>Every technology is a place you can walk into</p>
+    </div>
+    <div id="intro-hint">👆 Click the Earth to begin</div>
+    <div id="intro-ask" class="ui-card hidden">
+      <div id="intro-ask-who"></div>
+      <p id="intro-ask-text"></p>
+      <div class="row">
+        <button id="intro-yes" class="primary">🚀 Yes, let's go!</button>
+        <button id="intro-no">Not yet</button>
+      </div>
+    </div>
+    <button id="intro-skip">Skip intro ⏭</button>
+    <p id="file-warning" class="hidden">This page has to be served, not opened as a file. Run <b>start.bat</b> (or <code>python -m http.server 8765</code> in this folder) and open <b>http://localhost:8765</b>.</p>
+  </div>
+  <!-- the white flash between space and the world -->
+  <div id="warp"><span>🌍 Landing in Tech World…</span></div>
+
+  <script>
+    if (location.protocol === 'file:') document.getElementById('file-warning').classList.remove('hidden');
+  </script>
+  <script type="module" src="engine/main.js"></script>
+</body>
+</html>

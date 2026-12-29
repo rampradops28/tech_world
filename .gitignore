@@ -1,0 +1,11 @@
+# places still being built (added once they are finished and switched on)
+districts/outbox/
+districts/redis/
+districts/postgres/
+# local tooling
+node_modules/
+.vercel/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

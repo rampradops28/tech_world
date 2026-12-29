@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# the video maker scripts use paths of one PC
+shorts/*.cjs
+shorts/*.py

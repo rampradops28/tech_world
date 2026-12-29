@@ -2,6 +2,12 @@
 
 A bright cartoon 3D world you walk through to learn the technologies behind modern systems. Each **district is one technology**. From outside, a district is one giant everyday object that says what its technology does, with the technology's name in chasing coloured lights on a marquee board above its door. Walk in and you are under its roof, in a big lit hall with the district inside: each building in it is one of that technology's ideas. At the front of it is Rambo's classroom.
 
+## Watch it (40 seconds)
+
+[![Tech World in 40 seconds: space, Rambo's map, the giant objects, the classroom, the lab and friends](shorts/tech-world-short-01-preview.gif)](shorts/tech-world-short-01.mp4)
+
+The preview above is silent and at double speed. **[▶ Watch the full video with sound](shorts/tech-world-short-01.mp4)** (40 seconds, vertical, made for YouTube Shorts).
+
 At every door stands **Rambo** 🕰️, the world's clock guide. Pick a level on Rambo's level board (Basic, Intermediate or Advanced), and Rambo comes to stand in front of you and explains each idea with an animated diagram. Then you try it for real in the district's **Control Room**.
 
 Built so far: **📮 Kafka (Post Office City)**. The other 12 districts stand closed ("coming soon"), each with its name in lights and its own Rambo at the door.

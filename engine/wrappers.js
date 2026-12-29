@@ -408,6 +408,8 @@ const KINDS = {
   // ⚡ Redis: a stack of giant books with a lightning bolt through them
   books: {
     accent: 0xffd23f,
+    // the bottom book is 10 high: the hall's ceiling sits just under its top cover, so the lamps hang in view
+    inside: { h: 9.4 },
     build({ S, A, open }) {
       const pages = mat(0xfbf4e2), lines = mat(0xe4d8bd), gold = mat(0xf2c14e);
       const list = [[10, 0xe5483c, 0], [7, 0x3d7bd9, 0.045], [8, 0x2fb36d, -0.035], [6.5, 0xffa31a, 0.06]];
@@ -525,10 +527,39 @@ const KINDS = {
     build({ S, open }) {
       const cols = [0xe9473b, 0x2f7de1, 0x2fb36d, 0xffb020, 0x8e5bd6, 0x15a2b8];
       const W = 12.6, Hc = 9.4, L = HD * 2;
+      // when open, the two bottom layers are a full block (the hall is inside them), so x 26 gets a second container
       const layout = [[-26, 0], [-13, 0], [0, 0], [13, 0], [26, 0], [-26, 1], [-13, 1], [0, 1], [13, 1], [-13, 2], [0, 2]];
+      if (open) layout.splice(9, 0, [26, 1]);
       layout.forEach(([x, layer], i) => {
         const c = cols[(i * 7 + layer) % cols.length], m = mat(c), dark = mat(new THREE.Color(c).multiplyScalar(0.78).getHex());
         const y0 = layer * Hc;
+        if (open && layer < 2) {
+          // only the outer skin: the hall is inside these containers, so solid boxes would wall the district into corridors
+          const outer = Math.abs(x) === 26 ? Math.sign(x) : 0;
+          if (layer === 0 && x === 0) {
+            // the way in: the doors swung back
+            for (const sd of [-1, 1]) {
+              const leaf = box(W / 2, Hc - 0.6, 0.3, dark, x + sd * (W / 2 + 0.2), y0 + Hc / 2, L / 2 + W / 4);
+              leaf.rotation.y = Math.PI / 2;
+              S.add(leaf);
+            }
+          } else {
+            S.add(box(W, Hc, 0.4, m, x, y0 + Hc / 2, L / 2 - 0.2));
+            S.add(box(0.15, Hc - 1, 0.2, dark, x, y0 + Hc / 2, L / 2 + 0.1));
+            for (const bx of [-0.36, -0.14, 0.14, 0.36]) S.add(box(0.22, Hc - 1.2, 0.35, dark, x + bx * W, y0 + Hc / 2, L / 2 + 0.2));
+          }
+          S.add(box(W, Hc, 0.4, m, x, y0 + Hc / 2, -L / 2 + 0.2));
+          if (outer) {
+            S.add(box(0.4, Hc, L, m, x + outer * (W / 2 - 0.2), y0 + Hc / 2, 0));
+            const ribs = [];
+            for (let z = -L / 2 + 1.5; z <= L / 2 - 1.5; z += 2.2) ribs.push([0.25, Hc - 1, 0.6, x + outer * (W / 2 + 0.1), y0 + Hc / 2, z, 0]);
+            S.add(new THREE.Mesh(mergeBoxes(ribs), dark));
+          }
+          // frames along the front and back edges, and a roof where nothing stands on top
+          for (const zz of [L / 2, -L / 2]) for (const yy of [y0 + 0.3, y0 + Hc - 0.3]) S.add(box(W + 0.2, 0.6, 0.6, dark, x, yy, zz));
+          if (layer === 1) S.add(box(W + 0.2, 0.6, L + 0.2, dark, x, y0 + Hc - 0.3, 0));
+          return;
+        }
         if (open && layer === 0 && x === 0) {
           // the way in: an open-ended container with its doors swung back
           S.add(box(W, 0.4, L, m, x, y0 + 0.2, 0));

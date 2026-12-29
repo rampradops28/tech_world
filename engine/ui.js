@@ -197,7 +197,7 @@ export class UI {
       what: district.blurb,
       analogy: district.analogy,
       example: '',
-      tryIt: 'Nothing yet: this district is on the build list. Kafka (north of Request Square) is open.',
+      tryIt: 'Nothing yet: this place is still being built. Open the map (M) to pick one that is open.',
     };
   }
 
@@ -271,7 +271,7 @@ export class UI {
   levelUnlocked(d, level) { return progress.level(d.id, level).check; }
 
   openLevels(d) {
-    if (!d?.module) { this.toast('Walk to a district that is built (Kafka is north of Request Square) to choose a level.', 'warn'); return; }
+    if (!d?.module) { this.toast('This place is still being built. Open the map (M) and pick one with a red pin to choose a level.', 'warn'); return; }
     const room = this.classroomOf(d);
     if (room) { room.showLevels(); return; }
     if (this.lesson) this.endLesson(false);
@@ -404,7 +404,7 @@ export class UI {
 
   // ---- lessons: the guide comes to you and explains each idea ----
   startLesson(d, level = d ? this.levelOf(d) : 'basic') {
-    if (!d?.module) { this.toast('Walk into a district that is built (Kafka is north of the square) to take its lesson.', 'warn'); return; }
+    if (!d?.module) { this.toast('This place is still being built. Open the map (M) and pick one with a red pin to take its lesson.', 'warn'); return; }
     const room = this.classroomOf(d);
     if (room) { room.openLevel(level); return; }
     if (!this.levelUnlocked(d, level)) { this.openLevels(d); return; }
@@ -461,7 +461,7 @@ export class UI {
   // ---- quizzes and entry checks (same screen) ----
   /** The level quiz: 6 random questions from the level's pool; 5 right earns the level's badge. */
   openQuiz(d) {
-    if (!d?.module) { this.toast('Quizzes live in built districts. Walk into Kafka first.', 'warn'); return; }
+    if (!d?.module) { this.toast('Quizzes live in places that are built. Open the map (M) and pick one with a red pin.', 'warn'); return; }
     if (this.lesson) this.endLesson(false);
     const level = this.levelOf(d);
     const qs = shuffle(d.module.content.quiz[level]).slice(0, QUIZ_SIZE).map(shuffled);

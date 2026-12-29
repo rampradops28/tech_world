@@ -34,6 +34,30 @@ It opens in dark outer space: twinkling stars, the Moon and a realistic Earth (s
 
 (**Not yet** lets you look a little longer; **Skip intro** goes straight to the map.) The cities and the map are built, and their shaders compiled, while the intro plays.
 
+## Together: several people at once
+
+Press **P** (or **👥 Together**, bottom left) to be in Tech World with other people. Each person shows up for the others as a cartoon figure with their name above it. You see them walk about, sit on the benches in Rambo's classroom (a bench someone sits on is taken for everyone), and say things: chat lines and emoji appear in a bubble over their head and in the panel.
+
+- **One person hosts.** They type their name and press **🏠 Host a room**, choosing how many people may come (10, 20, 30 or 40, the host included). They get a five-letter **room code** to tell the others. The host's page is the **admin node**: everyone connects to it, it passes on where everyone is ten times a second, and it turns people away once the room is full. Keep it open (and in front): when it closes, the room ends for everyone.
+- **The others join** with their name and the code.
+- Everyone has to be on **the same network as the host** (one Wi-Fi). The browsers then talk directly over WebRTC, and nothing leaves the network.
+- Each person still has their own lesson, level, quiz and Control Room; a lab everyone shares is the next step.
+- There are no accounts and no checks: anyone with the code can join. It is meant for trying out together, not for the open internet.
+
+**How it connects.** Two browsers cannot find each other by themselves, so they first swap one setup message each way (an "offer" and an "answer") through a small room server with two calls: `/api/room` (make, join and close a room) and `/api/signal` (a mailbox per person, used only while connecting). The host checks its mailbox every 2.5 seconds; after that the room server is not used. The code is in `engine/together.js` (the connection and the admin node), `engine/people.js` (the figures) and `engine/together-panel.js` (the panel).
+
+**On your own network**: run `python serve.py --lan` instead of `start.bat`. `serve.py` answers the room server's two calls itself, in memory, and with `--lan` it also lets the other computers in: it prints the address for them to open (for example `http://192.168.1.20:8765`). The first time, Windows may ask to let Python through the firewall: allow it on private networks.
+
+**On Vercel**: the same folder deploys as it is. The page is served as static files, and `api/room.js` and `api/signal.js` become Vercel functions. Vercel functions forget everything between calls, so they keep the rooms in a small Redis store:
+
+1. Put the folder in a Vercel project (`vercel` from this folder, or a Git repository connected to Vercel).
+2. In the project, open **Storage** (the marketplace), add **Upstash Redis** (the free plan is enough) and connect it to the project. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`), which the functions read.
+3. Deploy again, so the functions see the store.
+
+Everyone opens the Vercel address; the host and the others still have to be on one network, because the browsers connect directly. Rooms expire after 6 hours and unread messages after 10 minutes. Only the host checks the store regularly: about 1,500 requests an hour while a room is open (a few thousand store commands), so the free plan covers many hours of sessions a month. The site is public: anyone with the link can open it, and anyone with a code can join that room.
+
+(To try it across networks, add a STUN server to `ICE_SERVERS` in `engine/together.js`; people behind strict routers would also need a TURN relay.)
+
 ## Rambo's adventure map
 
 There is no big shared world to walk across: you travel by map. A paper map lies on a wooden table and fills the screen, seen almost straight from above. Rambo hops in, snaps its fingers, and the map unrolls. On it, every technology is a little landmark (its giant object in miniature) in a region: Gate Ridge, Data Hills, Talk Town, Message Coast and Run Valley, with roads, a river, the Byte Sea and named stops such as Request Square and the Bridge of Bytes.
@@ -91,6 +115,7 @@ Progress (level, cards read, lessons, checks, challenges, quiz scores, badges) i
 | M | Rambo's map (and back to the city from the map) |
 | N | day, night or auto (follows your clock) |
 | G | graphics quality: Ultra, High, Medium, Low |
+| P | Together: host or join a room, see who is in, chat |
 | Esc | free the mouse (for the Control Room), close a card, leave a lesson, stand up from a bench, or go back to class from a practical |
 
 ## About Rambo
@@ -142,6 +167,10 @@ engine/                  shared by every district
   render.js              renderer, day and night sky (stars, moon), shadows, reflections, ambient occlusion, bloom,
                          quality levels, day/night/auto
   guide.js               Rambo: the model, face expressions, gestures, standing at the gate or in front of you
+  together.js            Together: hosting a room (the admin node), joining it over WebRTC, passing on where
+                         everyone is and the chat
+  people.js              the other people in the room: cartoon figures with names, walking, sitting, speech bubbles
+  together-panel.js      the Together panel (P): name, host or join, room code, who is in, chat, emoji
   classroom.js           Rambo's classroom: the room, the chalkboard (drawn on a canvas, clicked by where you point),
                          benches, classmates, the practical in the lab, and the choice at the door
   diagram.js             a small kit for the animated SVG diagrams on cards (boxes, arrows, parcels, belts, movers)
@@ -162,6 +191,12 @@ districts/
     diagrams.js          WHAT EACH CARD DRAWS: one animated diagram per card
     district.js          WHAT HAPPENS: the simulation, the levels, the Control Room, where everything stands
     models.js            WHAT YOU SEE: factories, hall, conveyors, parcels, towers, trucks
+api/                     the room server on Vercel (serve.py answers the same two calls on your own computer)
+  room.js                make, join and close a room
+  signal.js              a mailbox per person, for the two setup messages
+  _store.js              the Redis store the rooms are kept in (Upstash, from Vercel's marketplace)
+serve.py                 the local server: the files, without caching, and the room server in memory (--lan: for
+                         other computers on your Wi-Fi)
 lib/three.module.js      three.js r171 (MIT, see lib/THREE-LICENSE)
 lib/addons/              three.js add-ons used: post-processing passes, rounded boxes, geometry merging
 ```

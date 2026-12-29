@@ -78,7 +78,8 @@ function districtContext(d, group) {
       const i = interactables.findIndex((x) => x.obj === obj);
       if (i >= 0) interactables.splice(i, 1);
     },
-    toast: (msg, kind) => ui.toast(msg, kind),
+    // every city's simulation keeps running, but only the one you are in may pop up a message
+    toast: (msg, kind) => { if (ui.current === d && !map.active) ui.toast(msg, kind); },
     // 0 by day, 1 by night
     night: () => view.night,
   };

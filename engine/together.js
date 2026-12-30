@@ -16,9 +16,12 @@
 // A state `s` is { c: city id or null, x, y, z, r: which way they face, m: 'walk' | 'sit' | 'tour' | 'map', seat }.
 
 const API = '/api';
-// No STUN or TURN servers: on one network the browsers find each other by their local addresses, and nothing leaves
-// it. To try across networks, add e.g. { urls: 'stun:stun.l.google.com:19302' } (and a TURN server for strict ones).
-const ICE_SERVERS = [];
+// Two public STUN servers: each browser asks one "what is my address as the internet sees it?". On one network the
+// browsers usually connect by their local addresses; the public one is the fallback when a browser hides its local
+// addresses (a privacy setting or extension does that), and it also lets many home networks reach each other. The
+// game's messages still go browser to browser; only that one address question goes out. People behind strict routers
+// would also need a TURN relay, which is not set up.
+const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const RATE = 10;                 // state messages a second
 const HOST_POLL = 2500;          // how often the host checks for people knocking (ms)
 const GUEST_POLL = 1000;         // how often a joining guest checks for the host's answer (ms)
@@ -225,7 +228,10 @@ export class Together {
       await pc.setRemoteDescription(answer.sdp);
       await new Promise((resolve, reject) => {
         if (ch.readyState === 'open') { resolve(); return; }
-        const t = setTimeout(() => reject(new Error('Could not reach the host. Are you on the same Wi-Fi?')), 15000);
+        const none = !/a=candidate/.test(pc.localDescription?.sdp ?? '');
+        const t = setTimeout(() => reject(new Error(none
+          ? 'Could not reach the host: this browser hid its network addresses. Turn off "hide local IP" in your privacy settings or extensions, or try another browser.'
+          : 'Could not reach the host. Are you on the same Wi-Fi?')), 15000);
         ch.onopen = () => { clearTimeout(t); resolve(); };
       });
       if (this.role !== 'joining') throw new Error('cancelled');

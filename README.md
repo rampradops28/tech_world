@@ -46,7 +46,7 @@ Press **P** (or **👥 Together**, bottom left) to be in Tech World with other p
 
 - **One person hosts.** They type their name and press **🏠 Host a room**, choosing how many people may come (10, 20, 30 or 40, the host included). They get a five-letter **room code** to tell the others. The host's page is the **admin node**: everyone connects to it, it passes on where everyone is ten times a second, and it turns people away once the room is full. Keep it open (and in front): when it closes, the room ends for everyone.
 - **The others join** with their name and the code.
-- Everyone has to be on **the same network as the host** (one Wi-Fi). The browsers then talk directly over WebRTC, and nothing leaves the network.
+- Be on **the same network as the host** (one Wi-Fi) to be sure it works. The browsers then talk directly over WebRTC. To find each other they also ask a public STUN server (Google's or Cloudflare's) for their internet address; that is the only thing that goes out, and it often lets people on different home networks join too.
 - Each person still has their own lesson, level, quiz and Control Room; a lab everyone shares is the next step.
 - There are no accounts and no checks: anyone with the code can join. It is meant for trying out together, not for the open internet.
 
@@ -62,7 +62,7 @@ Press **P** (or **👥 Together**, bottom left) to be in Tech World with other p
 
 Everyone opens the Vercel address; the host and the others still have to be on one network, because the browsers connect directly. Rooms expire after 6 hours and unread messages after 10 minutes. Only the host checks the store regularly: about 1,500 requests an hour while a room is open (a few thousand store commands), so the free plan covers many hours of sessions a month. The site is public: anyone with the link can open it, and anyone with a code can join that room.
 
-(To try it across networks, add a STUN server to `ICE_SERVERS` in `engine/together.js`; people behind strict routers would also need a TURN relay.)
+(The STUN servers are in `ICE_SERVERS` in `engine/together.js`. People behind strict routers, such as some office or phone networks, would also need a TURN relay, which is not set up.)
 
 ## Rambo's adventure map
 

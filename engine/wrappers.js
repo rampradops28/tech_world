@@ -751,6 +751,92 @@ const KINDS = {
       };
     },
   },
+
+  // ✍️ Word Factory: a giant typewriter, typing a sentence one word at a time on its sheet of paper
+  typewriter: {
+    accent: 0x9b8cff,
+    inside: { h: 14.5 },
+    build({ S, A, open }) {
+      const purple = mat(0x8f7cf2), dark = mat(0x34304f), cream = mat(0xfff3dc), chrome = mat(0xdfe6ee), black = mat(0x2b2b35);
+      S.add(shell([[0, 1.015], [1.2, 1.015]], dark, { r: 3, door: open }));
+      S.add(shell([[0, 1], [15, 1]], purple, { r: 3, door: open }));
+      S.add(cap(15, 1, purple, { r: 3 }));
+      // the sloping keyboard and the body behind it (a side profile, run along x)
+      const KW = HW - 3, top = 22, kz = HD - 9;
+      const body = extrude([[-HD, 15], [-kz, top], [HD - 3, top], [HD - 3, 15]], KW * 2, purple);
+      body.rotation.y = Math.PI / 2;
+      body.position.x = -KW;
+      S.add(body);
+      // rows of round cream keys on the slope, and a long space bar
+      const tilt = Math.atan2(top - 15, HD - kz);
+      for (let row = 0; row < 3; row++) {
+        const f = (row + 0.7) / 3.6, z = HD - (HD - kz) * f, y = 15 + (top - 15) * f;
+        const n = 10 - row, step = 4.6;
+        for (let i = 0; i < n; i++) {
+          const x = (i - (n - 1) / 2) * step + (row % 2) * 0.8;
+          const stem = cylinder(1.05, 0.9, black, x, y + 0.55, z, 16);
+          stem.rotation.x = tilt;
+          S.add(stem);
+          const key = cylinder(1.55, 0.5, cream, x, y + 1.1, z, 20);
+          key.rotation.x = tilt;
+          S.add(key);
+        }
+      }
+      const space = box(22, 0.7, 1.6, cream, 0, 15.9, HD - 0.9);
+      space.rotation.x = tilt;
+      S.add(space);
+      // the roller (platen) with its knobs, and the carriage lever
+      const rz = HD - 13, ry = top + 3;
+      const roller = cylinder(3, KW * 2 - 6, black, 0, ry, rz, 28);
+      roller.rotation.z = Math.PI / 2;
+      S.add(roller);
+      for (const s of [-1, 1]) {
+        const knob = cylinder(2.2, 2.4, dark, s * (KW - 1.6), ry, rz, 24);
+        knob.rotation.z = Math.PI / 2;
+        S.add(knob);
+        S.add(box(3, 3.5, 6, purple, s * (KW - 4.2), top + 1.5, rz));
+      }
+      S.add(rod(V(-KW + 1, ry + 1.5, rz + 2), V(-KW - 4, ry + 4, rz + 6), 0.45, chrome));
+      S.add(sph(1, chrome, -KW - 4, ry + 4, rz + 6, 14));
+      // the paper: a canvas that types a sentence, a letter at a time
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024; canvas.height = 560;
+      const g = canvas.getContext('2d');
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const paper = new THREE.Mesh(new THREE.PlaneGeometry(30, 16.4), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+      paper.position.set(0, ry + 8.6, rz - 1.4);
+      paper.rotation.x = -0.12;
+      A.add(paper);
+      const lines = ['the cat sat on the mat .', 'once upon a time there', 'was a dragon .', 'i like to read books .'];
+      const text = lines.join('\n');
+      let shown = -1;
+      const draw = (n) => {
+        g.fillStyle = '#fffdf6';
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        g.fillStyle = '#2b2b35';
+        g.font = '600 64px "Courier New", monospace';
+        g.textBaseline = 'top';
+        text.slice(0, n).split('\n').forEach((l, i) => g.fillText(l, 60, 50 + i * 115));
+        const cur = text.slice(0, n).split('\n');
+        if (n < text.length) g.fillRect(60 + g.measureText(cur[cur.length - 1]).width + 6, 50 + (cur.length - 1) * 115, 34, 64);
+        tex.needsUpdate = true;
+      };
+      draw(0);
+      if (open) doorFrame(S, HD, chrome); else doorPanel(S, HD, 0x6a5bd0);
+      return {
+        update: (t) => {
+          // a word at a time: the count jumps from space to space, then rests on the full page
+          const cycle = text.length + 24;
+          const n = Math.min(text.length, Math.floor(t * 9) % cycle);
+          let cut = n;
+          while (cut < text.length && cut > 0 && !/[\s.]/.test(text[cut])) cut--;
+          if (cut !== shown) { shown = cut; draw(cut); }
+        },
+      };
+    },
+  },
 };
 
 export const WRAPPER_KINDS = ['tent', ...Object.keys(KINDS)];
@@ -774,6 +860,7 @@ function wrapColliders(open) {
 const SURFACE = {
   postbox: 'paint', gatehouse: 'stone', passport: 'cloth', envelope: 'paper', hourglass: 'wood', telephone: 'paint',
   books: 'cloth', vault: 'stone', bucket: 'paint', containers: 'ribbed', beehive: 'wood', lighthouse: 'paint', robot: 'paint',
+  typewriter: 'paint',
 };
 
 export function buildWrapper(kind, { title, subtitle, open, groundY = 0, color = 0xff4d6d }) {

@@ -1,7 +1,7 @@
 // The districts of Tech World. Each one is one technology.
 // A district with `module` is built; the others stand closed ("coming soon") until their module exists.
 // `wrapper` is the giant object that covers it from outside (see engine/wrappers.js: postbox, gatehouse, passport,
-// envelope, hourglass, telephone, books, vault, bucket, containers, beehive, lighthouse, robot, or tent).
+// envelope, hourglass, telephone, books, vault, bucket, containers, beehive, lighthouse, robot, typewriter, or tent).
 // `board` is the name in lights on the marquee board above its door.
 // `map` is where its landmark stands on Rambo's adventure map (x from -32 to 32, z from -22 to 22, north is -z), in
 // `region`; `line` is what Rambo says when you point at it there. Every built district gets its own city at runtime
@@ -20,6 +20,7 @@ import passport from './passport/district.js';
 import telephone from './telephone/district.js';
 import docker from './docker/district.js';
 import k8s from './k8s/district.js';
+import wordfactory from './wordfactory/district.js';
 
 export const DISTRICTS = [
   { id: 'gateway', wrapper: 'gatehouse', board: 'API GATEWAY', map: [-2, -14], region: 'Security',
@@ -85,4 +86,9 @@ export const DISTRICTS = [
     emoji: '🤖', name: 'MCP', tech: 'MCP (tools for AI agents)',
     blurb: 'The Model Context Protocol lets an AI agent discover the tools a server offers and call them with structured inputs, the same way for every server.',
     analogy: 'Robots picking tools from a labelled toolbox to do a job.', module: mcp },
+  { id: 'wordfactory', wrapper: 'typewriter', board: 'WORD FACTORY', map: [-9.5, -16.5], region: 'AI',
+    line: "The Word Factory! See how an AI writes, one word at a time.",
+    emoji: '✍️', name: 'Word Factory', tech: 'Language models (LLMs)',
+    blurb: 'A language model writes by guessing the next word (token) from the odds it learned from text, picking one, and doing it again. Temperature, the context window and training all change what it writes.',
+    analogy: 'A factory belt where a big machine guesses each next word tile and a lucky wheel picks one.', module: wordfactory },
 ];

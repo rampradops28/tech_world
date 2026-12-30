@@ -27,6 +27,9 @@ Built so far: **📮 Kafka (Post Office City)**. The other 12 districts stand cl
 | 🏗️ Kubernetes | a beehive with glowing hexagon cells and bees | the cells are pods; the hive keeps them running |
 | 🔭 OpenTelemetry | a lighthouse whose beam sweeps the world at night | watching everything from above |
 | 🤖 MCP | a giant robot sitting down, door in its chest | robots using tools |
+| ✍️ Word Factory (AI) | a giant typewriter typing on its sheet of paper | an AI writes one word at a time |
+
+The **Word Factory** is the first city in the new **AI** area of the map. It shows how a language model (the engine inside chat assistants) writes. A small real model runs inside it: it counts which word followed the last few words in about 40 training sentences. Words go along a belt as tiles, a big machine shows the odds of every next word on a board, and a lucky wheel picks one. You can change the temperature, the memory window (context), top-k and the word limit. You can ask it about a place it never read about (it makes an answer up), teach it facts and add a story book. A 👍 or 👎 makes its choices more or less likely. It uses simple stand-ins for what a real large model does (whole-word tokens, counts instead of learned weights), and each card says where a real model differs.
 
 There are no logos (no whale, ship's wheel, elephant or cube): the shapes are generic. At night their lamps, windows, cells and eyes light up.
 

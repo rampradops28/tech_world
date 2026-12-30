@@ -1,7 +1,8 @@
 // The districts of Tech World. Each one is one technology.
 // A district with `module` is built; the others stand closed ("coming soon") until their module exists.
 // `wrapper` is the giant object that covers it from outside (see engine/wrappers.js: postbox, gatehouse, passport,
-// envelope, hourglass, telephone, books, vault, bucket, containers, beehive, lighthouse, robot, typewriter, kettlebell, or tent).
+// envelope, hourglass, telephone, books, vault, bucket, containers, beehive, lighthouse, robot, typewriter, kettlebell,
+// compass, notepad, catalogue, toolbox, or tent).
 // `board` is the name in lights on the marquee board above its door.
 // `map` is where its landmark stands on Rambo's adventure map (x from -32 to 32, z from -22 to 22, north is -z), in
 // `region`; `line` is what Rambo says when you point at it there. Every built district gets its own city at runtime
@@ -22,6 +23,10 @@ import docker from './docker/district.js';
 import k8s from './k8s/district.js';
 import wordfactory from './wordfactory/district.js';
 import learninggym from './learninggym/district.js';
+import meaningmap from './meaningmap/district.js';
+import memorydesk from './memorydesk/district.js';
+import lookup from './lookup/district.js';
+import agents from './agents/district.js';
 
 export const DISTRICTS = [
   { id: 'gateway', wrapper: 'gatehouse', board: 'API GATEWAY', map: [-2, -14], region: 'Security',
@@ -97,4 +102,24 @@ export const DISTRICTS = [
     emoji: '🏋️', name: 'Learning Gym', tech: 'How models are trained',
     blurb: 'A model learns from examples with the right answers: it guesses, measures its mistake and nudges its weights, over and over. Learning rate, test data, overfitting and the quality of the data all decide how well it learns.',
     analogy: 'A gym where a model practises sorting sweet fruit from sour, turning its knobs a little after every mistake.', module: learninggym },
+  { id: 'meaningmap', wrapper: 'compass', board: 'MEANING MAP', map: [-27.5, -14], region: 'AI',
+    line: "The Meaning Map! Words become numbers, and close means similar.",
+    emoji: '🧭', name: 'Meaning Map', tech: 'Embeddings',
+    blurb: 'An embedding turns a word, a sentence or a picture into a list of numbers, so that things with similar meanings get similar numbers. That lets a computer search by meaning instead of by matching words, group things and do word sums.',
+    analogy: 'A giant map where every word has its own spot: cat sits by kitten, cake by candy, and a search finds the spots nearest to what you mean.', module: meaningmap },
+  { id: 'memorydesk', wrapper: 'notepad', board: 'MEMORY DESK', map: [-21.5, -18.5], region: 'AI',
+    line: "The Memory Desk! See what a chat assistant really remembers.",
+    emoji: '🗂️', name: 'Memory Desk', tech: 'Context window and memory',
+    blurb: 'A chat model remembers nothing by itself: for every reply the app resends the conversation, and only as many tokens as fit in the context window. Pinned instructions, summaries and long-term memory decide what it can still see.',
+    analogy: 'A desk with room for only so many paper cards: the oldest slide into the bin, a summary pad squeezes them, and a filing cabinet keeps facts between chats.', module: memorydesk },
+  { id: 'lookup', wrapper: 'catalogue', board: 'LOOKUP LIBRARY', map: [-28, -7.3], region: 'AI',
+    line: "The Lookup Library! See how an AI looks things up before it answers.",
+    emoji: '📚', name: 'Lookup Library', tech: 'Retrieval (RAG)',
+    blurb: 'A model only knows its training text. To answer from your own or newer documents, the app first searches them for matching passages, puts those in the prompt, and the model answers from them and cites them, or says "I don\'t know".',
+    analogy: 'A library where a cart fetches the best-matching cards from the catalogue drawers, and the model answers only from the cards on its desk.', module: lookup },
+  { id: 'agents', wrapper: 'toolbox', board: 'AGENT WORKSHOP', map: [9, 2.8], region: 'AI',
+    line: "The Agent Workshop! Watch an AI agent use tools to get a job done.",
+    emoji: '🛠️', name: 'Agent Workshop', tech: 'AI agents',
+    blurb: 'An AI agent is a language model in a loop with tools: it decides the next step, calls a tool, reads the result and goes round again until the goal is done. Plans, errors, step limits, asking before risky actions and prompt injection decide how well and how safely it works.',
+    analogy: 'A workshop where a little robot walks to a wall of tools, brings back what it finds, pins it to its scratchpad and ticks off its plan.', module: agents },
 ];

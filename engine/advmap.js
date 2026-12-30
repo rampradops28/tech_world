@@ -41,11 +41,12 @@ const ROADS = [
   ['square', 'temporal'], ['square', 'k8s'], ['k8s', 'docker'], ['square', 'forest'], ['forest', 'docker'], ['forest', 's3'],
   ['forest', 'cache'], ['square', 'telephone'], ['telephone', 'cache'], ['cache', 'redis'], ['redis', 'postgres'], ['redis', 's3'],
   ['telephone', 'mcp'], ['mcp', 'pass'], ['cache', 'pass'], ['pass', 'gateway'], ['pass', 'passport'], ['bridge', 'mcp'],
-  ['cache', 'wordfactory'], ['wordfactory', 'learninggym'],
+  ['cache', 'wordfactory'], ['wordfactory', 'learninggym'], ['learninggym', 'memorydesk'], ['memorydesk', 'meaningmap'],
+  ['postgres', 'lookup'], ['mcp', 'agents'],
 ];
 /** The regions' names, written faintly across the paper: [text, x, z, letter spacing (default 7)]. */
 const REGIONS = [
-  ['SECURITY', 16, -17.4], ['DATA & STORAGE', -19, -18.4], ['APIs', -0.5, -6.6],
+  ['SECURITY', 16, -17.4], ['DATA & STORAGE', -14.5, -5], ['APIs', -0.5, -6.6],
   ['MESSAGING', 17, -8.6], ['CONTAINERS & WORKFLOWS', -20.6, 21.0, 2], ['AI', -12.5, -20.6],
 ];
 

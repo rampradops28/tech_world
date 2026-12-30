@@ -858,6 +858,272 @@ const KINDS = {
       if (open) doorFrame(S, HD, chrome); else doorPanel(S, HD, 0x2b8f84);
     },
   },
+  // 🧭 Meaning Map: a giant compass, a low round brass case with a glass dome and a needle that slowly swings
+  compass: {
+    accent: 0x5fd3ff,
+    inside: { h: 14 },
+    build({ S, A, open }) {
+      const brass = mat(0xd9a441), brassDark = mat(0x9c6b22), face = mat(0xfff6df), dark = mat(0x2f3a52);
+      const red = ownMat(0xe8463c), white = mat(0xf4f6fa);
+      // the case: straight brass walls with a darker band at the foot and a rim on top
+      S.add(shell([[0, 1.015], [1.2, 1.015]], brassDark, { door: open }));
+      S.add(shell([[0, 1], [14, 1]], brass, { door: open }));
+      S.add(shell([[14, 1.02], [15.2, 1.02]], brassDark));
+      S.add(cap(15.2, 1.02, brassDark));
+      // ribs round the case, like the milled edge of a compass (the front round the door and the board is left clear)
+      const R = 8, ix = HW - R, iz = HD - R;
+      const along = [];
+      for (let x = -ix; x <= ix; x += 2.6) { along.push([x, -HD, Math.PI]); if (Math.abs(x) > 11.5) along.push([x, HD, 0]); }
+      for (let z = -iz; z <= iz; z += 2.6) { along.push([HW, z, Math.PI / 2]); along.push([-HW, z, -Math.PI / 2]); }
+      for (const [cx, cz, a0] of [[ix, iz, 0], [-ix, iz, -Math.PI / 2], [-ix, -iz, Math.PI], [ix, -iz, Math.PI / 2]]) {
+        for (let k = 1; k < 5; k++) { const a = a0 + k * Math.PI / 10; along.push([cx + R * Math.sin(a), cz + R * Math.cos(a), a]); }
+      }
+      for (const [x, z, a] of along) {
+        const rib = box(0.7, 11.6, 0.5, brassDark, x * 1.006, 7.4, z * 1.006);
+        rib.rotation.y = a;
+        S.add(rib);
+      }
+      // the dial face under the glass: a cream disc with ticks round the edge and a star of points
+      S.add(cap(15.25, 0.96, face));
+      for (let i = 0; i < 32; i++) {
+        const a = i / 32 * Math.PI * 2, big = i % 8 === 0, r = big ? 25 : 26;
+        const t = box(big ? 1.1 : 0.45, 0.12, big ? 3 : 1.4, dark, Math.sin(a) * r * 0.92, 15.32, Math.cos(a) * r * 0.78);
+        t.rotation.y = a;
+        S.add(t);
+      }
+      for (let i = 0; i < 4; i++) {
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(2.2, 17, 4), i === 2 ? red : dark);
+        pt.rotation.x = -Math.PI / 2;
+        const g = new THREE.Group();
+        pt.position.z = -8.5;
+        pt.scale.set(1, 1, 0.12);
+        g.add(pt);
+        g.position.y = 15.35;
+        g.rotation.y = i * Math.PI / 2;
+        S.add(g);
+      }
+      // the glass dome (it casts no shadow, so the face stays bright)
+      const dome = (y) => Math.sqrt(Math.max(0.02, 1 - ((y - 15.2) / 16) ** 2));
+      const glass = shell(ringsOf(dome, 15.2, 31, 0.6), MATS.glass());
+      glass.castShadow = false;
+      A.add(glass);
+      A.add(cap(31, dome(31), glass.material));
+      // the loop on top at the back, as on a pocket compass
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(4.2, 1.1, 12, 32), brassDark);
+      loop.position.set(0, 17.5, -HD - 2.4);
+      S.add(loop);
+      S.add(cylinder(2.2, 3, brassDark, 0, 14.6, -HD - 0.6, 20));
+      // the needle: a fat red-and-white diamond on a brass pin, high under the dome (high enough to show over the rim from the street); it swings slowly in update()
+      const needle = new THREE.Group();
+      needle.position.y = 24.5;
+      for (const [s, m] of [[-1, red], [1, white]]) {
+        const half = new THREE.Mesh(new THREE.ConeGeometry(3.6, 21, 4), m);
+        half.rotation.x = s * Math.PI / 2;
+        half.position.z = s * 10.5;
+        half.scale.set(1, 1, 0.7);
+        half.castShadow = true;
+        needle.add(half);
+      }
+      needle.add(sph(2.2, brass, 0, 0.6, 0, 18));
+      A.add(needle);
+      S.add(cylinder(0.8, 9.2, brassDark, 0, 19.8, 0, 12));
+      if (open) doorFrame(S, HD, brassDark); else doorPanel(S, HD, 0xb07a2a);
+      return {
+        update: (t) => {
+          // it hunts for its direction: a slow swing round east-west (so it shows from the street) with a small wobble
+          needle.rotation.y = Math.PI / 2 + Math.sin(t * 0.35) * 0.7 + Math.sin(t * 1.7) * 0.06;
+        },
+      };
+    },
+  },
+  // 🗂️ Memory Desk: a giant pad of yellow sticky notes, its top sheet peeling up at the corner, with a pencil leaning on it
+  notepad: {
+    accent: 0xffd84d,
+    inside: { h: 14 },
+    build({ S, A, open }) {
+      const yellow = mat(0xffd84d), pale = mat(0xffe680), edge = mat(0xe8b923), dark = mat(0x5a4a1a), blue = mat(0x8fbaff);
+      const red = mat(0xff6b6b), orange = mat(0xff9f1c), pink = mat(0xff8fab), wood = mat(0xf2c38b), lead = mat(0x2b2b35), chrome = mat(0xdfe6ee);
+      const TOP = 15;
+      S.add(shell([[0, 1.015], [1.2, 1.015]], dark, { r: 3, door: open }));
+      S.add(shell([[0, 1], [TOP, 1]], yellow, { r: 3, door: open }));
+      // the edges of the stacked sheets: thin darker lines round the sides
+      for (let y = 2.4; y < TOP - 0.6; y += 1.6) S.add(shell([[y, 1.004], [y + 0.2, 1.004]], edge, { r: 3, door: open && y < DOOR }));
+      S.add(cap(TOP, 1, pale, { r: 3 }));
+      // the sticky strip along the back, a red margin and ruled lines on the top sheet
+      S.add(box(HW * 2 - 2, 0.3, 6, edge, 0, TOP + 0.15, -HD + 4));
+      S.add(box(0.5, 0.08, HD * 2 - 12, red, -HW + 8, TOP + 0.06, 1));
+      for (let z = -HD + 11; z < HD - 6; z += 4.5) S.add(box(HW * 2 - 8, 0.06, 0.35, blue, -2, TOP + 0.04, z));
+      // a big pencil leaning on the front edge, right of the door: lead and wooden tip on the ground, eraser above the top
+      const tip = V(HW - 7, 0.15, HD + 8.2), up = V(0, TOP + 0.3, 0.8 - 8.2).normalize();
+      const at = (d) => tip.clone().addScaledVector(up, d);
+      const cone = (from, len, r, m) => {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(r, 0.03, len, 12), m);
+        c.position.copy(at(from + len / 2));
+        c.quaternion.setFromUnitVectors(V(0, 1, 0), up);
+        S.add(c);
+      };
+      cone(0, 1, 0.3, lead);
+      cone(0.7, 4, 1.15, wood);
+      S.add(rod(at(4.6), at(18.5), 1.15, orange, 6));
+      S.add(rod(at(18.5), at(20.3), 1.25, chrome, 14));
+      S.add(rod(at(20.3), at(23), 1.2, pink, 14));
+      // the top sheet's front-right corner, peeling up (a flap hinged on a diagonal; it lifts a little in the breeze)
+      const L = 15;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([-L / Math.SQRT2, 0, 0, L / Math.SQRT2, 0, 0, 0, 0, L / Math.SQRT2], 3));
+      geo.computeVertexNormals();
+      const flap = new THREE.Mesh(geo, mat(0xfff3a6, { side: THREE.DoubleSide }));
+      const hinge = new THREE.Group();
+      hinge.position.set(HW - 1.5 - L / 2, TOP + 0.08, HD - 1.5 - L / 2);
+      hinge.rotation.set(-0.9, Math.PI / 4, 0, 'YXZ');
+      hinge.add(flap);
+      A.add(hinge);
+      // the bright sheet underneath the lifted flap
+      const under = new THREE.Mesh(geo, mat(0xffd84d, { side: THREE.DoubleSide }));
+      under.position.copy(hinge.position).setY(TOP + 0.03);
+      under.rotation.set(0, Math.PI / 4, 0);
+      S.add(under);
+      if (open) doorFrame(S, HD, chrome); else doorPanel(S, HD, 0xd9a400);
+      return {
+        colliders: [[HW - 8.4, HD + 4, HW - 5.6, HD + 9]],
+        update: (t) => { hinge.rotation.x = -0.9 - Math.sin(t * 1.2) * 0.08; },
+      };
+    },
+  },
+  // 📚 Lookup Library: a giant card-catalogue cabinet, its front and sides covered in small drawers with brass
+  // handles and label slots, a stepped cornice on top and an index card sticking up out of it. The door is a gap in
+  // the drawers. A few drawers slide in and out; at night the label slots glow softly.
+  catalogue: {
+    accent: 0xe0b04a,
+    build({ S, A, open }) {
+      const wood = mat(0xb9824f), dark = mat(0x7a4f2c), brass = mat(0xe0b04a), ink = mat(0x8a6a4a);
+      const fronts = [mat(0xd79b62), mat(0xcd8f56), mat(0xe2ab70)];
+      const labelMat = ownMat(0xfff3dc, { emissive: 0xffd58a, emissiveIntensity: 0 });
+      const H = 20;
+      // the body: a plinth, the cabinet (square corners, so the hall's lining stays inside), a stepped cornice
+      S.add(shell([[0, 1.02], [1.4, 1.02]], dark, { r: 1.5, door: open }));
+      S.add(shell([[0, 1], [H, 1]], wood, { r: 1.5, door: open }));
+      S.add(shell([[H, 1.02], [H + 0.8, 1.02]], dark, { r: 1.5 }));
+      S.add(shell([[H + 0.8, 1.045], [H + 1.8, 1.045]], wood, { r: 1.5 }));
+      S.add(cap(H + 1.8, 1.045, wood, { r: 1.5 }));
+      // the drawers: a grid of cells on the front and both sides
+      const cw = 3.3, ch = 2.3, y0 = 1.6, ny = 7;
+      const nx = 18, nz = 15;
+      const moving = new Set(['f-14-5', 'f-3-1', 's1-9-4']);
+      const drawerAt = (key, i, j) => {
+        const k = (i * 7 + j * 3) % 3;
+        return { panel: fronts[k], moving: moving.has(key) };
+      };
+      const slides = [];
+      // front (z = HD): skip the door gap and the marquee board (17 × 5, centred about 11.7 up)
+      for (let i = 0; i < nx; i++) {
+        for (let j = 0; j < ny; j++) {
+          const cx = (i - (nx - 1) / 2) * cw, cy = y0 + (j + 0.5) * ch;
+          if (Math.abs(cx) - cw / 2 < DH + 0.2 && cy - ch / 2 < DOOR + 0.2) continue;
+          if (Math.abs(cx) - cw / 2 < 8.9 && cy + ch / 2 > 8.9 && cy - ch / 2 < 14.6) continue;
+          const d = drawerAt(`f-${i}-${j}`, i, j);
+          const g = d.moving ? new THREE.Group() : S;
+          const z = d.moving ? 0 : HD;
+          if (d.moving) {
+            g.position.set(0, 0, HD);
+            g.add(box(cw - 0.5, ch - 0.5, 2, dark, cx, cy, -1));
+            slides.push({ g, axis: 'z', base: HD, phase: slides.length * 2.1 });
+            A.add(g);
+          }
+          g.add(box(cw - 0.3, ch - 0.3, 0.3, d.panel, cx, cy, z + 0.15));
+          g.add(box(1.1, 0.45, 0.06, labelMat, cx, cy + 0.38, z + 0.33));
+          g.add(box(0.9, 0.14, 0.14, brass, cx, cy - 0.42, z + 0.36));
+        }
+      }
+      // sides (x = ±HW)
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < nz; i++) {
+          for (let j = 0; j < ny; j++) {
+            const cz = (i - (nz - 1) / 2) * cw, cy = y0 + (j + 0.5) * ch;
+            const d = drawerAt(`s${s}-${i}-${j}`, i + (s > 0 ? 1 : 0), j);
+            const g = d.moving ? new THREE.Group() : S;
+            const x = d.moving ? 0 : s * HW;
+            if (d.moving) {
+              g.position.set(s * HW, 0, 0);
+              g.add(box(2, ch - 0.5, cw - 0.5, dark, -s, cy, cz));
+              slides.push({ g, axis: 'x', base: s * HW, sign: s, phase: slides.length * 2.1 });
+              A.add(g);
+            }
+            g.add(box(0.3, ch - 0.3, cw - 0.3, d.panel, x + s * 0.15, cy, cz));
+            g.add(box(0.06, 0.45, 1.1, labelMat, x + s * 0.33, cy + 0.38, cz));
+            g.add(box(0.14, 0.14, 0.9, brass, x + s * 0.36, cy - 0.42, cz));
+          }
+        }
+      }
+      // a giant index card standing up out of the top, with a tab and ruled lines
+      const card = new THREE.Group();
+      card.add(box(16, 7, 0.4, labelMat, 0, 3.5, 0));
+      card.add(box(4, 1.4, 0.4, labelMat, -4, 7.7, 0));
+      card.add(box(14, 0.18, 0.1, mat(0xe5484d), 0, 5.6, 0.25));
+      for (const y of [4.3, 3.1, 1.9]) card.add(box(13, 0.12, 0.1, ink, 0, y, 0.25));
+      card.position.set(0, H + 1.8, -4);
+      card.rotation.x = -0.08;
+      S.add(card);
+      S.add(box(18, 0.6, 1.4, dark, 0, H + 2.1, -4));
+      if (open) doorFrame(S, HD, brass); else doorPanel(S, HD, 0xb9824f);
+      return {
+        boardZ: HD + 0.6,
+        update: (t, night) => {
+          labelMat.emissiveIntensity = night * 0.55;
+          for (const sl of slides) {
+            const out = Math.max(0, Math.sin(t * 0.5 + sl.phase)) * 1.4;
+            if (sl.axis === 'z') sl.g.position.z = sl.base + out;
+            else sl.g.position.x = sl.base + sl.sign * out;
+          }
+        },
+      };
+    },
+  },
+  // 🛠️ Agent Workshop: a giant red toolbox with a carry handle, latches, and a hammer and a spanner sticking out (an
+  // agent picking tools to get a job done)
+  toolbox: {
+    accent: 0xffb347,
+    inside: { h: 13.5 },
+    build({ S, open }) {
+      const red = mat(0xe0453a), dark = mat(0x9c2c25), black = mat(0x2b2b35), chrome = mat(0xdfe6ee), wood = mat(0xc98a4b);
+      S.add(shell([[0, 1.015], [1.2, 1.015]], black, { r: 3, door: open }));
+      S.add(shell([[0, 1], [14, 1]], red, { r: 3, door: open }));
+      // a black band round the body, above the door
+      S.add(shell([[9.6, 1.008], [10.3, 1.008]], black, { r: 3 }));
+      // the lid: a darker rim that sticks out a little, then a top that slopes in
+      S.add(shell([[14, 1.025], [16.5, 1.025]], dark, { r: 3 }));
+      S.add(shell([[16.5, 1.025], [17.3, 0.99], [18, 0.97]], red, { r: 3 }));
+      S.add(cap(18, 0.97, red, { r: 3 }));
+      // latches across the join of body and lid, and grips on the sides
+      for (const s of [-1, 1]) {
+        S.add(box(2.6, 3.4, 0.7, chrome, s * 18, 14.6, HD + 0.35));
+        S.add(box(1.2, 1.0, 0.5, black, s * 18, 13.6, HD + 0.8));
+        S.add(rod(V(s * (HW + 0.2), 11, -6), V(s * (HW + 0.2), 11, 6), 0.6, chrome));
+        for (const z of [-6, 6]) S.add(box(1.2, 1.2, 1.2, chrome, s * (HW + 0.1), 11, z));
+      }
+      // the big carry handle on top
+      for (const s of [-1, 1]) S.add(cylinder(1.5, 11.5, black, s * 12, 23.5, 0, 16));
+      const bar = cylinder(1.3, 26, chrome, 0, 29, 0, 16);
+      bar.rotation.z = Math.PI / 2;
+      S.add(bar);
+      const grip = cylinder(2.3, 15, black, 0, 29, 0, 20);
+      grip.rotation.z = Math.PI / 2;
+      S.add(grip);
+      // a hammer sticking out of the lid on the left
+      const ht = V(-21, 37, 3), hp = V(19, 8, 0).normalize();
+      S.add(rod(V(-13, 17, 5), ht, 1.2, wood, 12));
+      S.add(rod(ht.clone().addScaledVector(hp, -5), ht.clone().addScaledVector(hp, 3.4), 2.3, chrome, 16));
+      S.add(sph(2.3, chrome, ...ht.clone().addScaledVector(hp, 3.4).toArray(), 16));
+      // and a spanner on the right
+      const st = V(20, 35, 3), su = V(7, 18, -2).normalize();
+      S.add(rod(V(13, 17, 5), st, 1.0, chrome, 12));
+      const jaw = new THREE.Mesh(new THREE.TorusGeometry(3.0, 1.1, 12, 32, Math.PI * 1.5), chrome);
+      jaw.position.copy(st.clone().addScaledVector(su, 3.1));
+      jaw.rotation.z = Math.atan2(18, 7) + Math.PI / 4;
+      S.add(jaw);
+      if (open) doorFrame(S, HD, chrome); else doorPanel(S, HD, 0xb8322a);
+    },
+  },
 };
 
 export const WRAPPER_KINDS = ['tent', ...Object.keys(KINDS)];
@@ -881,7 +1147,7 @@ function wrapColliders(open) {
 const SURFACE = {
   postbox: 'paint', gatehouse: 'stone', passport: 'cloth', envelope: 'paper', hourglass: 'wood', telephone: 'paint',
   books: 'cloth', vault: 'stone', bucket: 'paint', containers: 'ribbed', beehive: 'wood', lighthouse: 'paint', robot: 'paint',
-  typewriter: 'paint', kettlebell: 'paint',
+  typewriter: 'paint', kettlebell: 'paint', compass: 'paint', notepad: 'paper', catalogue: 'wood', toolbox: 'paint',
 };
 
 export function buildWrapper(kind, { title, subtitle, open, groundY = 0, color = 0xff4d6d }) {

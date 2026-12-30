@@ -837,6 +837,27 @@ const KINDS = {
       };
     },
   },
+
+  // 🏋️ Learning Gym: a giant kettlebell, round body and a big handle on top (a model training, getting stronger)
+  kettlebell: {
+    accent: 0x5ff0dc,
+    inside: { h: 14 },
+    build({ S, open }) {
+      const teal = mat(0x2bb3a3), dark = mat(0x3a4256), chrome = mat(0xdfe6ee);
+      const dome = (y) => Math.sqrt(Math.max(0.05, 1 - ((y - 12) / 16) ** 2));
+      S.add(shell([[0, 1.015], [1.2, 1.015]], dark, { door: open }));
+      S.add(shell([[0, 1], [12, 1], ...ringsOf(dome, 12.5, 26, 0.75)], teal, { door: open }));
+      S.add(cap(26, dome(26), teal));
+      // the handle: a thick arch over the top, its ends sunk into the body
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(12.5, 2.8, 16, 48, Math.PI), dark);
+      handle.position.set(0, 24, -1);
+      S.add(handle);
+      for (const s of [-1, 1]) S.add(cylinder(3.6, 1.6, dark, s * 12.5, 24.6, -1, 24));
+      // a band round the middle, like the rim of a weight
+      S.add(shell([[12.6, dome(12.6) * 1.012], [13.6, dome(13.6) * 1.012]], dark));
+      if (open) doorFrame(S, HD, chrome); else doorPanel(S, HD, 0x2b8f84);
+    },
+  },
 };
 
 export const WRAPPER_KINDS = ['tent', ...Object.keys(KINDS)];
@@ -860,7 +881,7 @@ function wrapColliders(open) {
 const SURFACE = {
   postbox: 'paint', gatehouse: 'stone', passport: 'cloth', envelope: 'paper', hourglass: 'wood', telephone: 'paint',
   books: 'cloth', vault: 'stone', bucket: 'paint', containers: 'ribbed', beehive: 'wood', lighthouse: 'paint', robot: 'paint',
-  typewriter: 'paint',
+  typewriter: 'paint', kettlebell: 'paint',
 };
 
 export function buildWrapper(kind, { title, subtitle, open, groundY = 0, color = 0xff4d6d }) {

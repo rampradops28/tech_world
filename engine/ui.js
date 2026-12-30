@@ -387,10 +387,10 @@ export class UI {
     this.refreshT = 0;
     const inst = this.current && this.instances[this.current.id];
     if (inst && this.isOpen('panel')) inst.refreshPanel();
-    // challenges are checked for every built district, at the level it is on
+    // challenges are checked only in the place you are in: the others keep running, but you did not do those
     for (const d of this.districts) {
       const i = this.instances[d.id];
-      if (!i) continue;
+      if (!i || d !== this.current) continue;
       for (const c of d.module.content.levels[i.level].challenges) {
         if (!progress.level(d.id, i.level).challenges.includes(c.id) && c.check(i.stats)) {
           progress.completeChallenge(d.id, i.level, c.id);

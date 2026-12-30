@@ -721,7 +721,7 @@ export class AdventureMap {
         this.rambo.gesture('point', 1.4);
         this.say(this.back
           ? 'Every pin is one technology. Pick where we go next!'
-          : 'Every pin is one technology. Grey pins are still being built. Where shall we go?', { aloud: !this.back });
+          : `Every pin is one technology.${this.landmarks.some((L) => !L.d.module) ? ' Grey pins are still being built.' : ''} Where shall we go?`, { aloud: !this.back });
         this.hint(`👆 Point at a place to hear about it · click to travel there${this.back ? ' · M or Esc goes back' : ''}`);
         this.backEl.classList.toggle('hidden', !this.back);
       }

@@ -550,7 +550,7 @@ const KINDS = {
           }
           S.add(box(W, Hc, 0.4, m, x, y0 + Hc / 2, -L / 2 + 0.2));
           if (outer) {
-            S.add(box(0.4, Hc, L, m, x + outer * (W / 2 - 0.2), y0 + Hc / 2, 0));
+            S.add(box(0.4, Hc, L, m, x + outer * (W / 2 + 0.1), y0 + Hc / 2, 0)); // just outside the hall's lining
             const ribs = [];
             for (let z = -L / 2 + 1.5; z <= L / 2 - 1.5; z += 2.2) ribs.push([0.25, Hc - 1, 0.6, x + outer * (W / 2 + 0.1), y0 + Hc / 2, z, 0]);
             S.add(new THREE.Mesh(mergeBoxes(ribs), dark));

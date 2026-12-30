@@ -263,7 +263,7 @@ class WatchtowerDistrict {
     const [x, z] = TOWER;
     for (const [hw, z0, z1] of [[6.3, -6.3, 6.3], [8.6, -2.3, 2.3], [3.5, -8.6, 8.6]]) ctx.addCollider(x - hw, z + z0, x + hw, z + z1);
     this.pick('backend', 17, 16, 17, x, G + 8, z);
-    this.label('🔭 The watchtower · backends that keep the telemetry', x, G + 13.5, z + 8.6, 'backend', { scale: 0.009, far: 60 });
+    this.label('🔭 The watchtower · backends that keep the telemetry', x, G + 13.5, z + 8.6, 'backend', { scale: 0.009, far: 16 }); // near the tower only, so it does not float over the classroom board
   }
 
   /** The three screens round the tower's front, each facing out from the tower at its angle. */

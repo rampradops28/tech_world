@@ -10,7 +10,9 @@ The preview above is silent and at double speed. **[▶ Watch the full video wit
 
 At every door stands **Rambo** 🕰️, the world's clock guide. Pick a level on Rambo's level board (Basic, Intermediate or Advanced), and Rambo comes to stand in front of you and explains each idea with an animated diagram. Then you try it for real in the district's **Control Room**.
 
-Built so far: **📮 Kafka (Post Office City)**. The other 12 districts stand closed ("coming soon"), each with its name in lights and its own Rambo at the door.
+**[▶ Try it live](https://tech-world-three-gilt.vercel.app)** (best on a laptop or desktop; phones and tablets get touch controls).
+
+All **19 districts** below are open: 13 on backend and infrastructure, and 6 on AI. Each has Basic, Intermediate and Advanced levels.
 
 | District | From outside | Why |
 |---|---|---|
@@ -67,7 +69,7 @@ Press **P** (or **👥 Together**, bottom left) to be in Tech World with other p
 - **The others join** with their name and the code.
 - Be on **the same network as the host** (one Wi-Fi) to be sure it works. The browsers then talk directly over WebRTC. To find each other they also ask a public STUN server (Google's or Cloudflare's) for their internet address; that is the only thing that goes out, and it often lets people on different home networks join too.
 - Each person still has their own lesson, level, quiz and Control Room; a lab everyone shares is the next step.
-- There are no accounts and no checks: anyone with the code can join. It is meant for trying out together, not for the open internet.
+- There are no accounts: anyone with the code can join. Only the host can close the room or read the join requests (its page holds a secret key). It is meant for trying out together, not for the open internet.
 
 **How it connects.** Two browsers cannot find each other by themselves, so they first swap one setup message each way (an "offer" and an "answer") through a small room server with two calls: `/api/room` (make, join and close a room) and `/api/signal` (a mailbox per person, used only while connecting). The host checks its mailbox every 2.5 seconds; after that the room server is not used. The code is in `engine/together.js` (the connection and the admin node), `engine/people.js` (the figures) and `engine/together-panel.js` (the panel).
 
@@ -79,7 +81,7 @@ Press **P** (or **👥 Together**, bottom left) to be in Tech World with other p
 2. In the project, open **Storage** (the marketplace), add **Upstash Redis** (the free plan is enough) and connect it to the project. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`), which the functions read.
 3. Deploy again, so the functions see the store.
 
-Everyone opens the Vercel address; the host and the others still have to be on one network, because the browsers connect directly. Rooms expire after 6 hours and unread messages after 10 minutes. Only the host checks the store regularly: about 1,500 requests an hour while a room is open (a few thousand store commands), so the free plan covers many hours of sessions a month. The site is public: anyone with the link can open it, and anyone with a code can join that room.
+Everyone opens the Vercel address; the host and the others still have to be on one network, because the browsers connect directly. Room codes expire after 6 hours (people already connected can stay) and unread messages after 10 minutes. One internet address can make 30 rooms an hour. Only the host checks the store regularly: about 1,500 requests an hour while a room is open (a few thousand store commands), so the free plan covers many hours of sessions a month. The site is public: anyone with the link can open it, and anyone with a code can join that room.
 
 (The STUN servers are in `ICE_SERVERS` in `engine/together.js`. People behind strict routers, such as some office or phone networks, would also need a TURN relay, which is not set up.)
 
@@ -141,6 +143,7 @@ Progress (level, cards read, lessons, checks, challenges, quiz scores, badges) i
 | N | day, night or auto (follows your clock) |
 | G | graphics quality: Ultra, High, Medium, Low |
 | P | Together: host or join a room, see who is in, chat |
+| touch screens | the stick walks (push it to its edge to run), dragging looks round, and a tap is a click |
 | Esc | free the mouse (for the Control Room), close a card, leave a lesson, stand up from a bench, or go back to class from a practical |
 
 ## About Rambo
@@ -171,7 +174,7 @@ They are laid on by box mapping (`addSurfaceDetail` in `engine/helpers.js`): tex
 | Medium | shadows, bloom, 2× antialiasing | about 27–40 fps |
 | Low | none of these | about 50–58 fps |
 
-(The ranges are from runs with the computer busy and idle.) Integrated graphics start on Medium, others on High. If the frame rate stays under 26 it steps down by itself (never into or out of Ultra), and G changes it by hand (your choice is remembered).
+(The ranges are from runs with the computer busy and idle.) Integrated graphics start on Medium, others on High. If the frame rate stays under 26 it steps down by itself for that visit (never into or out of Ultra), and G changes it by hand (your choice is remembered).
 
 To keep it fast, everything in a district that never moves is merged into a few meshes (`bake()` in `engine/helpers.js`), and invisible proxy boxes stand in for merged buildings when you point at them. Gate guides far away are not drawn. Shaders compile in the background while the start screen is showing.
 
@@ -204,6 +207,7 @@ engine/                  shared by every district
   textures.js            surfaces drawn in code: concrete, asphalt, brick, cardboard, glass facades, ...
   world.js               the land round each city: grass, ring road, plaza, fountain, signs, trees, lamps, clouds
   player.js              walking, collisions, lesson camera flights
+  touch.js               phones and tablets: the walking stick, and dragging to look round
   labels.js              text in 3D (labels that face you, flat signs)
   helpers.js             cartoon materials, boxes, signs, trees, fences, lamps, cables, smoke, bake(), proxy()
   progress.js            saved progress, levels
@@ -220,6 +224,9 @@ api/                     the room server on Vercel (serve.py answers the same tw
   room.js                make, join and close a room
   signal.js              a mailbox per person, for the two setup messages
   _store.js              the Redis store the rooms are kept in (Upstash, from Vercel's marketplace)
+tests/                   run with: node --test tests/*.test.js  (needs Node and Python, no packages)
+  content.test.js        cards, diagrams and quizzes; fails if an answer's length gives it away
+  rooms.test.js          both room servers
 serve.py                 the local server: the files, without caching, and the room server in memory (--lan: for
                          other computers on your Wi-Fi)
 lib/three.module.js      three.js r171 (MIT, see lib/THREE-LICENSE)

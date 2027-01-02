@@ -3,6 +3,7 @@
 // The map fills the screen, seen straight from above with north at the top. Pick an open place and Rambo flies
 // straight to it and dives in, with the camera following.
 // The map is drawn like a real road map. Everything (the paper, its drawing, the table) is drawn in code.
+import { isTouch } from './touch.js';
 import * as THREE from 'three';
 import { Guide, GUIDE } from './guide.js';
 import { playSnap, snapSparks, snapWipe } from './snap.js';
@@ -128,11 +129,26 @@ export class AdventureMap {
     this.mousePx = { x: 0, y: 0 };
     this.hovered = null;
     const dom = renderer.domElement;
-    dom.addEventListener('pointermove', (e) => {
+    const point = (e) => {
       this.mousePx = { x: e.clientX, y: e.clientY };
       this.mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    };
+    // on a tall, narrow screen only part of the map fits: a finger (or the mouse, held down) drags it sideways
+    let drag = null;
+    dom.addEventListener('pointerdown', (e) => {
+      point(e); // a finger does not move before it taps
+      drag = this.active && this.state === 'idle' ? { id: e.pointerId, x: e.clientX, from: e.clientX } : null;
+      this.dragged = false;
     });
-    dom.addEventListener('click', () => { if (this.active) this.clicked(); });
+    dom.addEventListener('pointermove', (e) => {
+      point(e);
+      if (!drag || e.pointerId !== drag.id) return;
+      if (Math.abs(e.clientX - drag.from) > 8) this.dragged = true;
+      this.pan(drag.x - e.clientX);
+      drag.x = e.clientX;
+    });
+    for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { drag = null; });
+    dom.addEventListener('click', () => { if (this.active && !this.dragged) this.clicked(); });
     document.addEventListener('keydown', (e) => {
       if (!this.active || e.target.closest?.('input, textarea')) return;
       if ((e.code === 'Escape' || e.code === 'KeyM') && this.canLeave()) this.onBack?.();
@@ -560,6 +576,7 @@ export class AdventureMap {
     }
     this.camera.fov = 38;
     this.camera.updateProjectionMatrix();
+    this.look.x = VIEW.minX; // where Rambo hops in (only matters where the map is wider than the screen)
     this.placeCamera();
     this.rambo.root.visible = true;
     this.rambo.root.position.copy(this.ramboFrom);
@@ -606,10 +623,22 @@ export class AdventureMap {
   // the camera
   // ---------------------------------------------------------------------
 
-  /** The camera straight above the map, just far enough back to show all of it, and kept still. */
+  /** Slides the map sideways by some pixels, where it is wider than the screen. */
+  pan(px) {
+    if (this.sideways > 0) this.look.x += px * (VIEW.maxZ - VIEW.minZ) / window.innerHeight;
+  }
+
+  /**
+   * The camera straight above the map, just far enough back to show all of it. On a screen taller than it is wide
+   * (a phone) it shows the map's full height instead, and you drag it sideways: all of it would be too small to read.
+   */
   placeCamera() {
     const span = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * 2;
-    const dist = Math.max((VIEW.maxZ - VIEW.minZ) / span, (VIEW.maxX - VIEW.minX) / (span * this.camera.aspect));
+    const tall = this.camera.aspect < 1;
+    const high = (VIEW.maxZ - VIEW.minZ) / span, wide = (VIEW.maxX - VIEW.minX) / (span * this.camera.aspect);
+    const dist = tall ? high : Math.max(high, wide);
+    this.sideways = tall ? ((VIEW.maxX - VIEW.minX) - (VIEW.maxZ - VIEW.minZ) * this.camera.aspect) / 2 : 0;
+    this.look.x = Math.max(-this.sideways, Math.min(this.sideways, this.look.x));
     const dir = new THREE.Vector3(0, 1, 0);
     this.camera.position.copy(this.look).addScaledVector(dir, dist);
     this.camera.lookAt(this.look);
@@ -724,7 +753,9 @@ export class AdventureMap {
         this.say(this.back
           ? 'Every pin is one technology. Pick where we go next!'
           : `Every pin is one technology.${this.landmarks.some((L) => !L.d.module) ? ' Grey pins are still being built.' : ''} Where shall we go?`, { aloud: !this.back });
-        this.hint(`👆 Point at a place to hear about it · click to travel there${this.back ? ' · M or Esc goes back' : ''}`);
+        this.hint(this.sideways > 0 ? '👆 Drag to see the rest of the map · tap a place to travel there'
+          : isTouch ? '👆 Tap a place to travel there'
+            : `👆 Point at a place to hear about it · click to travel there${this.back ? ' · M or Esc goes back' : ''}`);
         this.backEl.classList.toggle('hidden', !this.back);
       }
     } else if (this.state === 'idle') {

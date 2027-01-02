@@ -241,3 +241,41 @@ body.in-intro #btn-together, body.on-map #btn-together, body.in-intro #together,
 .tg-emoji { display: flex; gap: 4px; margin-top: 6px; }
 .tg-emoji button { flex: 1; padding: 3px 0; font-size: 17px; }
 .tg-leave { width: 100%; margin-top: 10px; color: var(--red); }
+
+/* ---- phones and tablets (engine/touch.js adds body.touch): the walking stick, and everything else out of its way ---- */
+.touch #app canvas { touch-action: none; }
+.touch { -webkit-user-select: none; user-select: none; }
+.touch kbd, .touch #hud-keys { display: none; }
+#stick { position: fixed; left: 22px; bottom: 26px; width: 124px; height: 124px; border-radius: 50%; z-index: 12; touch-action: none;
+  background: rgba(255, 255, 255, 0.28); border: 3px solid rgba(255, 255, 255, 0.75); box-shadow: 0 6px 18px rgba(20, 40, 80, 0.25); display: flex; align-items: center; justify-content: center; }
+#stick i { width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 255, 255, 0.95); box-shadow: 0 3px 10px rgba(20, 40, 80, 0.35); pointer-events: none; }
+body.in-intro #stick, body.on-map #stick, body.in-class #stick { display: none; }
+.touch #daynight { left: auto; right: 12px; bottom: 12px; }
+.touch #daynight button { font-size: 12px; padding: 6px 8px; }
+.touch #btn-map { left: auto; right: 12px; bottom: 62px; }
+.touch #btn-together { left: auto; right: 12px; bottom: 108px; }
+.touch #together { left: auto; right: 12px; bottom: 12px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); z-index: 16; }
+.touch .overlay { align-items: flex-start; overflow: auto; padding: 12px 0; }
+.touch .overlay > * { margin: auto; }
+.touch #clickhint { bottom: auto; top: 72px; width: max-content; max-width: 92vw; font-size: 12px; text-align: center; }
+.touch #toasts { width: 94vw; top: 106px; }
+.touch #class-bar { bottom: 12px; }
+@media (max-width: 760px) {
+  .touch #hud { left: 10px; top: 10px; padding: 7px 11px; max-width: 42vw; }
+  .touch #hud-title { font-size: 16px; }
+  .touch #hud-tech { font-size: 11px; }
+  .touch #panel { right: 10px; top: 10px; width: min(330px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); }
+  .touch #panel.collapsed { width: 50vw; padding: 7px 10px; }
+  .touch #panel.collapsed header span { font-size: 20px; }
+  .touch #panel.collapsed small { display: none; }
+  .touch #card { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 58dvh; }
+  .touch .levels-grid, .touch .choice-grid { grid-template-columns: 1fr; }
+  .touch .level .blurb { min-height: 0; }
+  .touch #map-hint { white-space: normal; width: 88vw; text-align: center; font-size: 12px; }
+  .touch #intro .intro-title p { font-size: 11px; letter-spacing: 0.1em; }
+  .touch #intro-hint { font-size: 16px; }
+}
+@media (max-height: 480px) {
+  .touch #card { top: 8px; max-height: calc(100dvh - 16px); width: min(420px, 60vw); }
+  .touch #stick { left: 16px; bottom: 14px; width: 108px; height: 108px; }
+}

@@ -2,13 +2,17 @@
 // answer back). After that the browsers talk directly and this is not used.
 //
 //   POST { code, to, msg }   -> { ok: true }        leaves msg (any JSON) for peer `to` in room `code`
-//   GET  ?code=..&id=..      -> { msgs: [...] }     takes every message waiting for peer `id`
-const { redis, getRoom, handle, cleanCode, cleanId, MAIL_TTL, MAX_MSG } = require('./_store');
+//   GET  ?code=..&id=..      -> { msgs: [...] }     takes every message waiting for peer `id`, or 404 { error: 'no-room' }
+//        (the host also sends its key in the X-Room-Key header, or gets 403: everyone who joins knows the host's id)
+const { redis, getRoom, handle, isHostKey, cleanCode, cleanId, MAIL_TTL, MAX_MSG } = require('./_store');
 
 module.exports = handle(async (req, res) => {
   if (req.method === 'GET') {
     const code = cleanCode(req.query.code), id = cleanId(req.query.id);
     if (!code || !id) { res.status(400).json({ error: 'bad-request' }); return; }
+    const room = await getRoom(code);
+    if (!room) { res.status(404).json({ error: 'no-room', detail: 'The room has ended.' }); return; }
+    if (id === room.host && !isHostKey(room, req.headers['x-room-key'])) { res.status(403).json({ error: 'not-host' }); return; }
     const key = `tw:m:${code}:${id}`;
     const [list] = await redis([['LRANGE', key, 0, -1], ['DEL', key]], true);
     res.json({ msgs: (list ?? []).map((s) => JSON.parse(s)) });

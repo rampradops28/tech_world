@@ -41,8 +41,8 @@ const cleanName = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 20
 const cleanText = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function api(path, body) {
-  const r = await fetch(`${API}/${path}`, body === undefined ? {} : {
+async function api(path, body, headers = {}) {
+  const r = await fetch(`${API}/${path}`, body === undefined ? { headers } : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   let data = {};
@@ -82,6 +82,7 @@ export class Together {
     this.role = null;           // null · 'host' · 'guest' · 'joining'
     this.code = null;
     this.id = null;
+    this.key = null;            // host only: the room's secret, which proves to the room server that we are the host
     this.cap = 0;
     this.name = '';
     this.people = [];           // everyone else, as last heard
@@ -107,7 +108,7 @@ export class Together {
     this.leave(true);
     this.name = cleanName(name);
     const r = await api('room', { op: 'create', cap });
-    Object.assign(this, { role: 'host', code: r.code, id: r.id, cap: r.cap, color: colorFor(r.id), count: 1, closing: false });
+    Object.assign(this, { role: 'host', code: r.code, id: r.id, key: r.key, cap: r.cap, color: colorFor(r.id), count: 1, closing: false });
     this.timer = setInterval(() => this.hostTick(), 1000 / RATE);
     this.pollHost();
     this.onChange();
@@ -118,10 +119,15 @@ export class Together {
   async pollHost() {
     if (this.role !== 'host') return;
     try {
-      const { msgs } = await api(`signal?code=${this.code}&id=${this.id}`);
+      const { msgs } = await api(`signal?code=${this.code}&id=${this.id}`, undefined, { 'X-Room-Key': this.key });
       for (const m of msgs) if (m?.type === 'offer') this.accept(m).catch((e) => console.warn('Together: could not connect a guest', e));
     } catch (e) {
-      if (e.code === 'no-room') { this.end('The room has expired.'); return; }
+      if (this.role !== 'host') return;
+      // the code stopped working (rooms last 6 hours), but everyone here is connected directly: let them carry on
+      if (e.code === 'no-room') {
+        this.onNews('👥 The room code has expired. People already here can stay; to let new people in, end this room and host another.', 'warn');
+        return;
+      }
       console.warn('Together: mailbox check failed', e);
     }
     if (this.role === 'host') this.pollTimer = setTimeout(() => this.pollHost(), HOST_POLL);
@@ -294,7 +300,7 @@ export class Together {
     const wasHost = this.role === 'host';
     if (wasHost) {
       this.broadcast({ t: 'bye', why: 'host-left' });
-      const body = JSON.stringify({ op: 'close', code: this.code, id: this.id });
+      const body = JSON.stringify({ op: 'close', code: this.code, key: this.key });
       // sendBeacon still gets out while the page is closing
       if (!navigator.sendBeacon?.(`${API}/room`, new Blob([body], { type: 'application/json' }))) api('room', JSON.parse(body)).catch(() => {});
       for (const p of this.peers.values()) { try { p.pc.close(); } catch { /* closed */ } }
@@ -303,7 +309,7 @@ export class Together {
     try { this.pc?.close(); } catch { /* closed */ }
     clearInterval(this.timer);
     clearTimeout(this.pollTimer);
-    Object.assign(this, { role: null, code: null, id: null, pc: null, ch: null, people: [], count: 0, timer: null, pollTimer: null });
+    Object.assign(this, { role: null, code: null, id: null, key: null, pc: null, ch: null, people: [], count: 0, timer: null, pollTimer: null });
     this.onWorld([]);
     if (!quiet) this.onNews(wasHost ? '👥 You closed the room.' : '👥 You left the room.', '');
     this.onChange();

@@ -12,6 +12,7 @@ import json
 import os
 import random
 import re
+import secrets
 import socket
 import sys
 import threading
@@ -24,7 +25,7 @@ MAIL_TTL = 600
 MAX_MSG = 16 * 1024
 CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # no 0/O or 1/I/L to mix up when read out loud
 
-rooms = {}   # code -> {'host', 'cap', 'at'}
+rooms = {}   # code -> {'host', 'key', 'cap', 'at'}
 mail = {}    # (code, id) -> {'msgs': [...], 'at'}
 lock = threading.Lock()
 
@@ -38,7 +39,12 @@ def clean_id(c):
 
 
 def random_id(prefix):
-    return prefix + ''.join(random.choice('abcdefghijklmnopqrstuvwxyz0123456789') for _ in range(8))
+    return prefix + secrets.token_hex(8)
+
+
+def is_host_key(room, key):
+    # the host's id is no proof: everyone who joins is told it
+    return secrets.compare_digest(room['key'].encode(), str(key or '').encode())
 
 
 def sweep():
@@ -61,9 +67,9 @@ def room_call(body):
             code = ''.join(random.choice(CODE_CHARS) for _ in range(5))
             while code in rooms:
                 code = ''.join(random.choice(CODE_CHARS) for _ in range(5))
-            host = random_id('h')
-            rooms[code] = {'host': host, 'cap': cap, 'at': time.time()}
-            return 200, {'code': code, 'id': host, 'cap': cap}
+            host, key = random_id('h'), secrets.token_hex(24)
+            rooms[code] = {'host': host, 'key': key, 'cap': cap, 'at': time.time()}
+            return 200, {'code': code, 'id': host, 'key': key, 'cap': cap}
         code = clean_code(body.get('code'))
         room = rooms.get(code)
         if not room:
@@ -71,8 +77,9 @@ def room_call(body):
         if op == 'join':
             return 200, {'id': random_id('p'), 'host': room['host'], 'cap': room['cap']}
         if op == 'close':
-            if clean_id(body.get('id')) == room['host']:
-                del rooms[code]
+            if not is_host_key(room, body.get('key')):
+                return 403, {'error': 'not-host'}
+            del rooms[code]
             return 200, {'ok': True}
     return 400, {'error': 'bad-op'}
 
@@ -91,11 +98,17 @@ def signal_post(body):
     return 200, {'ok': True}
 
 
-def signal_get(query):
+def signal_get(query, key):
     code, pid = clean_code(query.get('code', [''])[0]), clean_id(query.get('id', [''])[0])
     if not code or not pid:
         return 400, {'error': 'bad-request'}
     with lock:
+        sweep()
+        room = rooms.get(code)
+        if not room:
+            return 404, {'error': 'no-room', 'detail': 'The room has ended.'}
+        if pid == room['host'] and not is_host_key(room, key):
+            return 403, {'error': 'not-host'}
         box = mail.pop((code, pid), None)
     return 200, {'msgs': box['msgs'] if box else []}
 
@@ -116,7 +129,7 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         if url.path == '/api/signal':
-            self.send_json(*signal_get(parse_qs(url.query)))
+            self.send_json(*signal_get(parse_qs(url.query), self.headers.get('X-Room-Key')))
         elif url.path.startswith('/api/'):
             self.send_json(405, {'error': 'method'})
         else:
@@ -146,6 +159,12 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         super().log_message(fmt, *args)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # the page asks for over a hundred files at once. Python lets only 5 connections wait, so a busy computer refused
+    # some of them, and one missing file stops the whole page
+    request_queue_size = 256
+
+
 def lan_address():
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -159,7 +178,7 @@ if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
     lan = '--lan' in sys.argv
     handler = functools.partial(NoCacheHandler, directory=here)
-    with http.server.ThreadingHTTPServer(('0.0.0.0' if lan else '127.0.0.1', PORT), handler) as server:
+    with Server(('0.0.0.0' if lan else '127.0.0.1', PORT), handler) as server:
         print(f'Tech World is running at http://localhost:{PORT}  (close this window or press Ctrl+C to stop)')
         if lan:
             ip = lan_address() or "<this computer's address>"

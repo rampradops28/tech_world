@@ -59,7 +59,7 @@ The page has to be served: browsers do not load JavaScript modules from a file o
 
 It opens in dark outer space: twinkling stars, the Moon and a realistic Earth (seas that catch the sun, continents, soft clouds, a dark night side), all drawn in code. Click the Earth and Rambo flies in to ask: *Do you want to explore Tech World?* Say **Yes** and Rambo snaps its fingers; the Earth spins up smoothly while you glide down to its surface, the screen fades to white through the clouds, and you land at Rambo's adventure map.
 
-(**Not yet** lets you look a little longer; **Skip intro** goes straight to the map.) The cities and the map are built, and their shaders compiled, while the intro plays.
+(**Not yet** lets you look a little longer; **Skip intro** goes straight to the map.) The map is built while the intro plays. Each city is built the first time you travel to it, behind the covered screen (a second or so), and kept after that.
 
 ## Together: several people at once
 
@@ -176,7 +176,7 @@ They are laid on by box mapping (`addSurfaceDetail` in `engine/helpers.js`): tex
 
 (The ranges are from runs with the computer busy and idle.) Integrated graphics start on Medium, others on High. If the frame rate stays under 26 it steps down by itself for that visit (never into or out of Ultra), and G changes it by hand (your choice is remembered).
 
-To keep it fast, everything in a district that never moves is merged into a few meshes (`bake()` in `engine/helpers.js`), and invisible proxy boxes stand in for merged buildings when you point at them. Gate guides far away are not drawn. Shaders compile in the background while the start screen is showing.
+To keep it fast, everything in a district that never moves is merged into a few meshes (`bake()` in `engine/helpers.js`), and invisible proxy boxes stand in for merged buildings when you point at them. Gate guides far away are not drawn. The map's shaders compile while the intro plays, and a city's when you first travel to it.
 
 ## Folder layout
 
@@ -191,7 +191,7 @@ engine/                  shared by every district
   wrappers.js            the giant object over each district (post box, vault, lighthouse, ...), its board, and its
                          inside (lining, ceiling, hanging lamps)
   tent.js                the big-top tent (still a wrapper you can choose), the board's lettering, and the
-                         chasing bulbs (one instanced mesh for every board)
+                         chasing bulbs (one instanced mesh for each board)
   render.js              renderer, day and night sky (stars, moon), shadows, reflections, ambient occlusion, bloom,
                          quality levels, day/night/auto
   guide.js               Rambo: the model, face expressions, gestures, standing at the gate or in front of you
@@ -210,6 +210,7 @@ engine/                  shared by every district
   touch.js               phones and tablets: the walking stick, and dragging to look round
   labels.js              text in 3D (labels that face you, flat signs)
   helpers.js             cartoon materials, boxes, signs, trees, fences, lamps, cables, smoke, bake(), proxy()
+  panel.js               dresses each district's Control Room: cards, steppers, the speed switch
   progress.js            saved progress, levels
   style.css
 districts/

@@ -43,14 +43,6 @@ await new Promise((resolve) => setTimeout(resolve, 150));
 const CITY_GAP = 1000;
 DISTRICTS.filter((d) => d.module).forEach((d, slot) => { d.x = slot * CITY_GAP; d.z = 0; });
 const cities = DISTRICTS.filter((d) => d.module);
-// building takes a few seconds: it stops for a moment now and then, so the intro keeps moving and can be clicked
-let breath = performance.now();
-async function breathe() {
-  if (performance.now() - breath < 300) return;
-  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-  breath = performance.now();
-}
-for (const d of cities) { buildCity(scene, d); await breathe(); }
 
 const colliders = [];
 const interactables = []; // { obj, district, card }
@@ -107,13 +99,13 @@ const ui = new UI({
   onOpenMap: () => openMap(),
 });
 
-// every city gets a group and its giant object, open at the door ("coming soon" places are only on the map, in clouds)
+// A city is built the first time you travel to it, behind the covered screen, and kept after that: building all of them
+// at the start took many seconds. It gets its land, its giant object (open at the door), its district and its guide.
 const built = [];
-const signs = new THREE.Group();
-scene.add(signs);
 const wrappers = [];
-for (const d of cities) {
-  await breathe();
+function build(d) {
+  if (instances[d.id]) return;
+  buildCity(scene, d);
   const group = new THREE.Group();
   group.position.set(d.x, 0, d.z);
   const ctx = districtContext(d, group);
@@ -127,7 +119,7 @@ for (const d of cities) {
   wrap.group.position.set(d.x, 0, d.z);
   for (const c of wrap.colliders) ctx.addCollider(...c);
   if (wrap.update) wrappers.push({ d, wrap });
-  const bulbSet = marquees.add(new THREE.Vector3(d.x, 0, d.z), wrap.bulbs);
+  marquees.add(new THREE.Vector3(d.x, 0, d.z), wrap.bulbs);
   // the marquee board: point at it to choose a level (or to hear what is coming)
   const pick = helpers.proxy(wrap.pick.w, wrap.pick.h, 0.6, d.x + wrap.pick.x, wrap.pick.y, d.z + wrap.pick.z);
   scene.add(pick);
@@ -142,11 +134,14 @@ for (const d of cities) {
       classrooms.push(new Classroom({ d, spec: d.module.classroom, ctx, scene, ui, player, camera, instance: instances[d.id],
         onSharp: (on) => view.setSharp(on) }));
     }
-    built.push({ group, d, wrap, bulbSet });
+    built.push({ group, d, wrap });
     // the level board beside the door
     const sign = helpers.makeSign('🎓 Choose your level\n🌱 Basic · 🚀 Intermediate · 🧠 Advanced', { height: 1.5, y: 2.5, fontSize: 46, color: 0x14a697 });
     sign.position.set(d.x + 16, GROUND_Y, d.z + PLOT.d / 2 + 6);
+    const signs = new THREE.Group();
     signs.add(sign);
+    helpers.bake(signs);
+    scene.add(signs);
     const signPick = helpers.proxy(sign.userData.width, 1.8, 0.6, d.x + 16, GROUND_Y + 2.5, d.z + PLOT.d / 2 + 6);
     scene.add(signPick);
     ctx.addInteractable(signPick, '@levels');
@@ -155,14 +150,12 @@ for (const d of cities) {
   const guide = guides.add(d, d.x - 3, GROUND_Y, d.z + PLOT.d / 2 + 4.5, 0);
   ctx.addInteractable(guide.root, '@guide');
   ctx.addCollider(-3.45, PLOT.d / 2 + 4.05, -2.55, PLOT.d / 2 + 4.95);
+  // glass, water and chrome reflect their surroundings with ray-traced reflections (on Ultra)
+  view.setReflective(findReflective(scene));
+  // the district registered its glowing materials while it was built: set them for day or night now
+  view.applyNight(true);
 }
-helpers.bake(signs);
-marquees.build();
 ui.classroomOf = (d) => classrooms.find((c) => c.d === d && c.active) ?? null;
-// glass, water and chrome reflect their surroundings with ray-traced reflections (on High)
-view.setReflective(findReflective(scene));
-// the districts registered their glowing materials while they were built: set them for day or night now
-view.applyNight(true);
 
 // ---- pointing at things ----
 const raycaster = new THREE.Raycaster();
@@ -240,6 +233,7 @@ const map = new AdventureMap(renderer, {
   environment: () => scene.environment,
 });
 let here = null; // the city you are in
+let arriving = false; // a city is being built behind the covered screen
 const warp = document.getElementById('warp');
 const mapButton = document.getElementById('btn-map');
 mapButton.onclick = (e) => { e.stopPropagation(); mapButton.blur(); openMap(); };
@@ -253,7 +247,7 @@ function enterWorld() {
 
 /** M, or the map button: Rambo snaps, and the map comes back (not in the middle of a lesson, quiz or level board). */
 function openMap() {
-  if (map.active || !here || ui.lesson || ui.isOpen('quiz') || ui.isOpen('levels') || classrooms.some((c) => c.busy)) return;
+  if (map.active || arriving || !here || ui.lesson || ui.isOpen('quiz') || ui.isOpen('levels') || classrooms.some((c) => c.busy)) return;
   if (ui.cardOpen) ui.closeCard();
   player.unlock();
   ui.started = false;
@@ -280,7 +274,29 @@ function backToCity() {
  * The end of a journey on the map: you stand on the city's plaza, in front of its giant object, with the screen still
  * covered; it opens as you glide down, and the guide at the door finishes a snap.
  */
-function arriveIn(d, reveal) {
+async function arriveIn(d, reveal) {
+  if (!instances[d.id]) {
+    arriving = true;
+    const note = document.createElement('div');
+    note.id = 'building';
+    note.innerHTML = `<b>${d.emoji}</b><span>Opening ${d.name}</span><i></i>`;
+    document.body.appendChild(note);
+    try {
+      // let the browser draw the note first: building holds it up for a moment
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+      build(d);
+      await view.compile();
+    } catch (e) {
+      console.error(`Tech World: could not build ${d.name}`, e);
+      map.open({ from: here?.id ?? 'camp', back: here });
+      map.say(`Sorry, I could not open ${d.name}. Try another place, or reload the page.`);
+      reveal();
+      return;
+    } finally {
+      arriving = false;
+      note.remove();
+    }
+  }
   here = d;
   for (const c of classrooms) c.reset();
   Object.assign(bounds, cityBounds(d));
@@ -362,6 +378,7 @@ let frame = 0, time = 0;
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (arriving) return; // the screen is covered
   time += dt;
   if (intro.active) {
     intro.update(dt);
@@ -408,12 +425,11 @@ function loop() {
   }
 }
 player.teleport(cities[0].x, cities[0].z + PLOT.d / 2 + 12, 0);
-// compile every shader in the background while the intro plays (hidden things are skipped, so before updateTents)
+// compile the sky's and the map's shaders in the background while the intro plays (a city's, when it is built)
 Promise.all([view.compile(), renderer.compileAsync(map.scene, map.camera)]).finally(worldIsReady);
-updateTents();
 building = false;
 loop();
 
 // handy when exploring from the browser console
-window.techWorld = { scene, player, instances, ui, view, guides, intro, marquees, map, classrooms, together, people };
+window.techWorld = { build, cities, scene, player, instances, ui, view, guides, intro, marquees, map, classrooms, together, people };
 window.techCity = window.techWorld;

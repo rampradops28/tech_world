@@ -1,5 +1,6 @@
 // Everything on top of the 3D view: the level board, entry checks, lessons with the guide, concept cards with
 // diagrams, the guide's speech bubble and voice, the Control Room panel, challenges, quiz and toasts. (The map is engine/advmap.js.)
+import { isTouch } from './touch.js';
 import { progress, LEVELS, LEVEL_INFO } from './progress.js';
 import { GUIDE } from './guide.js';
 
@@ -43,6 +44,10 @@ export class UI {
     this.voice = localStorage.getItem('techcity.voice') === 'on';
 
     this.card = $('card');
+    if (isTouch) {
+      $('clickhint').textContent = 'Stick: walk · drag: look round · tap things to learn about them';
+      $('panel').classList.add('collapsed'); // a small screen: open it with its button
+    }
     $('panel-collapse').onclick = () => $('panel').classList.toggle('collapsed');
     this.card.querySelector('.card-close').onclick = () => (this.lesson ? this.endLesson(false) : this.closeCard());
     this.card.querySelector('.card-prev').onclick = () => this.lessonStep(-1);

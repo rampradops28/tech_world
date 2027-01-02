@@ -159,6 +159,12 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         super().log_message(fmt, *args)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # the page asks for over a hundred files at once. Python lets only 5 connections wait, so a busy computer refused
+    # some of them, and one missing file stops the whole page
+    request_queue_size = 256
+
+
 def lan_address():
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -172,7 +178,7 @@ if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
     lan = '--lan' in sys.argv
     handler = functools.partial(NoCacheHandler, directory=here)
-    with http.server.ThreadingHTTPServer(('0.0.0.0' if lan else '127.0.0.1', PORT), handler) as server:
+    with Server(('0.0.0.0' if lan else '127.0.0.1', PORT), handler) as server:
         print(f'Tech World is running at http://localhost:{PORT}  (close this window or press Ctrl+C to stop)')
         if lan:
             ip = lan_address() or "<this computer's address>"

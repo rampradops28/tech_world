@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildCity, updateCity, cloudsOver, cityBounds, PLOT, GROUND_Y } from './world.js';
 import { Renderer, noAO, TIME_MODES, findReflective } from './render.js';
 import { Player } from './player.js';
+import { TouchControls, isTouch } from './touch.js';
 import { UI } from './ui.js';
 import { Guides } from './guide.js';
 import { Marquees } from './tent.js';
@@ -42,12 +43,20 @@ await new Promise((resolve) => setTimeout(resolve, 150));
 const CITY_GAP = 1000;
 DISTRICTS.filter((d) => d.module).forEach((d, slot) => { d.x = slot * CITY_GAP; d.z = 0; });
 const cities = DISTRICTS.filter((d) => d.module);
-for (const d of cities) buildCity(scene, d);
+// building takes a few seconds: it stops for a moment now and then, so the intro keeps moving and can be clicked
+let breath = performance.now();
+async function breathe() {
+  if (performance.now() - breath < 300) return;
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+  breath = performance.now();
+}
+for (const d of cities) { buildCity(scene, d); await breathe(); }
 
 const colliders = [];
 const interactables = []; // { obj, district, card }
 const bounds = { ...cityBounds(cities[0]) };
 const player = new Player(camera, renderer.domElement, colliders, bounds);
+new TouchControls(player, renderer.domElement);
 const instances = {};
 const guides = new Guides(scene);
 const marquees = new Marquees(scene);
@@ -103,7 +112,8 @@ const built = [];
 const signs = new THREE.Group();
 scene.add(signs);
 const wrappers = [];
-cities.forEach((d) => {
+for (const d of cities) {
+  await breathe();
   const group = new THREE.Group();
   group.position.set(d.x, 0, d.z);
   const ctx = districtContext(d, group);
@@ -145,7 +155,7 @@ cities.forEach((d) => {
   const guide = guides.add(d, d.x - 3, GROUND_Y, d.z + PLOT.d / 2 + 4.5, 0);
   ctx.addInteractable(guide.root, '@guide');
   ctx.addCollider(-3.45, PLOT.d / 2 + 4.05, -2.55, PLOT.d / 2 + 4.95);
-});
+}
 helpers.bake(signs);
 marquees.build();
 ui.classroomOf = (d) => classrooms.find((c) => c.d === d && c.active) ?? null;
@@ -194,7 +204,7 @@ renderer.domElement.addEventListener('click', (e) => {
   const hit = hitAt(ndc);
   raycaster.far = 14;
   if (hit) ui.interact(hit);
-  else player.lock();
+  else if (!isTouch) player.lock();
 });
 
 player.onLockChange = (locked) => { if (!locked) ui.setPrompt(null); };
@@ -287,7 +297,7 @@ function arriveIn(d, reveal) {
   updateTents();
   reveal();
   setTimeout(() => guides.of(d)?.snap(), 1400);
-  setTimeout(() => ui.toast(`${d.emoji} Welcome to ${d.name}! Talk to the guide at the door (E) to pick a level · M opens the map`), 2400);
+  setTimeout(() => ui.toast(`${d.emoji} Welcome to ${d.name}! ${isTouch ? 'Tap the guide at the door to pick a level' : 'Talk to the guide at the door (E) to pick a level · M opens the map'}`), 2400);
 }
 
 // ---- Together: other people in the same room (engine/together.js), drawn by engine/people.js ----

@@ -10,7 +10,7 @@ The preview above is silent and at double speed. **[▶ Watch the full video wit
 
 At every door stands **Rambo** 🕰️, the world's clock guide. Pick a level on Rambo's level board (Basic, Intermediate or Advanced), and Rambo comes to stand in front of you and explains each idea with an animated diagram. Then you try it for real in the district's **Control Room**.
 
-**[▶ Try it live](https://tech-world-three-gilt.vercel.app)** (best on a laptop or desktop: walking needs a keyboard and mouse).
+**[▶ Try it live](https://tech-world-three-gilt.vercel.app)** (best on a laptop or desktop; phones and tablets get touch controls).
 
 All **19 districts** below are open: 13 on backend and infrastructure, and 6 on AI. Each has Basic, Intermediate and Advanced levels.
 
@@ -143,6 +143,7 @@ Progress (level, cards read, lessons, checks, challenges, quiz scores, badges) i
 | N | day, night or auto (follows your clock) |
 | G | graphics quality: Ultra, High, Medium, Low |
 | P | Together: host or join a room, see who is in, chat |
+| touch screens | the stick walks (push it to its edge to run), dragging looks round, and a tap is a click |
 | Esc | free the mouse (for the Control Room), close a card, leave a lesson, stand up from a bench, or go back to class from a practical |
 
 ## About Rambo
@@ -206,6 +207,7 @@ engine/                  shared by every district
   textures.js            surfaces drawn in code: concrete, asphalt, brick, cardboard, glass facades, ...
   world.js               the land round each city: grass, ring road, plaza, fountain, signs, trees, lamps, clouds
   player.js              walking, collisions, lesson camera flights
+  touch.js               phones and tablets: the walking stick, and dragging to look round
   labels.js              text in 3D (labels that face you, flat signs)
   helpers.js             cartoon materials, boxes, signs, trees, fences, lamps, cables, smoke, bake(), proxy()
   progress.js            saved progress, levels
@@ -222,7 +224,9 @@ api/                     the room server on Vercel (serve.py answers the same tw
   room.js                make, join and close a room
   signal.js              a mailbox per person, for the two setup messages
   _store.js              the Redis store the rooms are kept in (Upstash, from Vercel's marketplace)
-tests/rooms.test.js      checks both room servers (run: node --test tests/rooms.test.js; needs Node and Python)
+tests/                   run with: node --test tests/*.test.js  (needs Node and Python, no packages)
+  content.test.js        cards, diagrams and quizzes; fails if an answer's length gives it away
+  rooms.test.js          both room servers
 serve.py                 the local server: the files, without caching, and the room server in memory (--lan: for
                          other computers on your Wi-Fi)
 lib/three.module.js      three.js r171 (MIT, see lib/THREE-LICENSE)

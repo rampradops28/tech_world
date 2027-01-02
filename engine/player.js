@@ -14,6 +14,7 @@ export class Player {
     this.yaw = 0;
     this.pitch = -0.05;
     this.keys = {};
+    this.stick = null;   // the walking stick on a touch screen: { x, y }, each -1 to 1 (engine/touch.js)
     this.locked = false;
     this.inputEnabled = true;
     this.seated = false; // sitting at a bench: no walking, but you can still look round
@@ -25,14 +26,19 @@ export class Player {
       this.onLockChange?.(this.locked);
     });
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked || this.fly || !(this.inputEnabled || this.seated)) return;
-      this.yaw -= e.movementX * 0.0022;
-      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - e.movementY * 0.0022));
+      if (this.locked) this.turn(-e.movementX * 0.0022, -e.movementY * 0.0022);
     });
     // typing in a box (the "Together" chat) does not walk you
     document.addEventListener('keydown', (e) => { if (!e.target?.closest?.('input, textarea, select')) this.keys[e.code] = true; });
     document.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     window.addEventListener('blur', () => { this.keys = {}; });
+  }
+
+  /** Look round, unless the camera is flying or you are in the middle of something. */
+  turn(yaw, pitch) {
+    if (this.fly || !(this.inputEnabled || this.seated)) return;
+    this.yaw += yaw;
+    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + pitch));
   }
 
   lock() {
@@ -75,10 +81,11 @@ export class Player {
       if (f.t >= 1) this.fly = null;
     } else if (this.inputEnabled) {
       const k = this.keys;
-      const fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
-      const side = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
+      const fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - (this.stick?.y ?? 0);
+      const side = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (this.stick?.x ?? 0);
+      const run = k.ShiftLeft || k.ShiftRight || (this.stick && Math.hypot(this.stick.x, this.stick.y) > 0.95);
       if (fwd || side) {
-        const speed = (k.ShiftLeft || k.ShiftRight ? 16 : 8) * dt;
+        const speed = (run ? 16 : 8) * dt;
         const len = Math.hypot(fwd, side);
         const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
         this.pos.x += ((-s * fwd) + (c * side)) / len * speed;

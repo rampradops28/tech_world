@@ -3,6 +3,7 @@
 import { isTouch } from './touch.js';
 import { progress, LEVELS, LEVEL_INFO } from './progress.js';
 import { GUIDE } from './guide.js';
+import { dressPanel } from './panel.js';
 
 const $ = (id) => document.getElementById(id);
 const fill = (s) => String(s).replaceAll('{guide}', GUIDE.name);
@@ -341,10 +342,11 @@ export class UI {
     $('panel-emoji').textContent = d.emoji;
     $('panel-name').textContent = d.name;
     $('panel-tech').textContent = d.tech;
-    $('btn-level').innerHTML = `<span>${LEVEL_INFO[level].emoji} ${LEVEL_INFO[level].title} level</span><span>change <kbd>L</kbd></span>`;
+    $('btn-level').innerHTML = `<span class="bars">${LEVELS.map((l, i) => `<i class="${i <= LEVELS.indexOf(level) ? 'on' : ''}"></i>`).join('')}</span><span class="level-name">${LEVEL_INFO[level].title}</span><span class="level-change">Change level <kbd>L</kbd></span>`;
     const controls = $('panel-controls');
     controls.innerHTML = '';
     inst.mountPanel(controls);
+    dressPanel(controls);
     this.renderChallenges();
     this.renderProgress();
   }
@@ -354,8 +356,10 @@ export class UI {
     if (!d?.module) return;
     const level = this.levelOf(d);
     const done = progress.level(d.id, level).challenges;
-    $('panel-challenges').innerHTML = d.module.content.levels[level].challenges.map((c) =>
-      `<li class="${done.includes(c.id) ? 'done' : ''}">${done.includes(c.id) ? '✅' : '⬜'} ${c.title}<small>${c.hint}</small></li>`).join('');
+    const all = d.module.content.levels[level].challenges;
+    $('panel-done').textContent = `${all.filter((c) => done.includes(c.id)).length} of ${all.length}`;
+    $('panel-challenges').innerHTML = all.map((c) =>
+      `<li class="${done.includes(c.id) ? 'done' : ''}"><i></i><div>${c.title}<small>${c.hint}</small></div></li>`).join('');
   }
 
   renderProgress() {
@@ -365,11 +369,13 @@ export class UI {
     const p = progress.of(d.id);
     const level = this.levelOf(d);
     const lp = p.levels[level];
-    const badges = LEVELS.filter((l) => p.levels[l].badge).map((l) => `🏅 ${content.levels[l].badge}`);
-    $('panel-progress').innerHTML =
-      `<h3>📈 Your progress</h3>Ideas explored: <b>${p.cards.length}/${Object.keys(content.cards).length}</b><br>` +
-      `${LEVEL_INFO[level].emoji} ${LEVEL_INFO[level].title}: lesson <b>${lp.lesson ? '✅' : '—'}</b> · challenges <b>${lp.challenges.length}/${content.levels[level].challenges.length}</b> · quiz best <b>${lp.quizBest}/${QUIZ_SIZE}</b>` +
-      (badges.length ? `<br>${badges.join(' · ')}` : '');
+    const badges = LEVELS.filter((l) => p.levels[l].badge).map((l) => `<span>${content.levels[l].badge}</span>`);
+    const tile = (label, n, of) => `<div class="tile"><small>${label}</small><b>${n}<em>/${of}</em></b><i style="--p:${Math.min(1, n / of)}"></i></div>`;
+    $('panel-progress').innerHTML = `<h3>Your progress <small>${lp.lesson ? 'Lesson finished' : 'Lesson not finished'}</small></h3><div class="tiles">` +
+      tile('Ideas read', p.cards.length, Object.keys(content.cards).length) +
+      tile('Challenges', lp.challenges.length, content.levels[level].challenges.length) +
+      tile('Best quiz', lp.quizBest, QUIZ_SIZE) + '</div>' +
+      (badges.length ? `<div class="badges">${badges.join('')}</div>` : '');
   }
 
   update(dt) {

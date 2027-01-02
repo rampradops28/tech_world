@@ -37,17 +37,17 @@
     <header>
       <span id="panel-emoji"></span>
       <div><b id="panel-name"></b><small id="panel-tech"></small></div>
-      <button id="panel-collapse" title="Collapse">–</button>
+      <button id="panel-collapse" title="Show or hide the panel" aria-label="Show or hide the panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg></button>
     </header>
     <div id="panel-body">
       <button id="btn-level" class="level-chip" title="Change level (L)"></button>
       <div class="row">
-        <button id="btn-lesson" class="primary">▶ Lesson <kbd>T</kbd></button>
-        <button id="btn-quiz">📝 Quiz <kbd>Q</kbd></button>
+        <button id="btn-lesson" class="primary"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="solid" d="M5 3.2v9.6L12.8 8z"/></svg>Lesson <kbd>T</kbd></button>
+        <button id="btn-quiz"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Quiz <kbd>Q</kbd></button>
       </div>
       <section id="panel-controls"></section>
       <section>
-        <h3>🏆 Challenges</h3>
+        <h3>Challenges <small id="panel-done"></small></h3>
         <ul id="panel-challenges"></ul>
       </section>
       <section id="panel-progress"></section>

@@ -227,42 +227,24 @@ const BULB_COLOURS = [0xff3b5c, 0xffd23f, 0x3bd1ff, 0x7cff6b, 0xff8a3b, 0xc77dff
 export class Marquees {
   constructor(scene) {
     this.scene = scene;
-    this.sets = [];
-    this.mesh = null;
+    this.boards = []; // one instanced mesh for each board
     this.step = -1;
     this.glow = -1;
+    this.shape = new THREE.SphereGeometry(0.14, 10, 8);
+    this.material = new THREE.MeshBasicMaterial({ toneMapped: false });
   }
 
-  /** Adds a board's bulbs (positions local to `origin`); returns the set's number for setVisible. */
+  /** Adds a board's bulbs (positions local to `origin`). */
   add(origin, bulbs) {
-    const start = this.sets.reduce((n, s) => n + s.count, 0);
-    this.sets.push({ start, count: bulbs.length, points: bulbs.map((b) => b.clone().add(origin)), visible: true });
-    return this.sets.length - 1;
-  }
-
-  build() {
-    const total = this.sets.reduce((n, s) => n + s.count, 0);
-    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), total);
-    this.mesh.frustumCulled = false;
-    for (let i = 0; i < this.sets.length; i++) this.place(i);
-    this.mesh.setColorAt(0, BULB_COLOURS[0]);
-    this.scene.add(this.mesh);
-  }
-
-  place(i) {
-    const s = this.sets[i], m = new THREE.Matrix4();
-    s.points.forEach((p, k) => {
-      m.makeTranslation(p.x, p.y, p.z);
-      if (!s.visible) m.scale(new THREE.Vector3(0, 0, 0));
-      this.mesh.setMatrixAt(s.start + k, m);
+    const mesh = new THREE.InstancedMesh(this.shape, this.material, bulbs.length);
+    const m = new THREE.Matrix4();
+    bulbs.forEach((b, k) => {
+      mesh.setMatrixAt(k, m.makeTranslation(b.x + origin.x, b.y + origin.y, b.z + origin.z));
+      mesh.setColorAt(k, BULB_COLOURS[0]);
     });
-    this.mesh.instanceMatrix.needsUpdate = true;
-  }
-
-  setVisible(i, on) {
-    if (this.sets[i].visible === on) return;
-    this.sets[i].visible = on;
-    this.place(i);
+    this.scene.add(mesh);
+    this.boards.push(mesh);
+    this.step = -1; // colour it at the next update
   }
 
   /** Chases the colours round each board; `night` (0..1) makes them brighter. */
@@ -273,13 +255,13 @@ export class Marquees {
     this.step = step;
     this.glow = glow;
     const c = new THREE.Color();
-    for (const s of this.sets) {
-      for (let k = 0; k < s.count; k++) {
+    for (const mesh of this.boards) {
+      for (let k = 0; k < mesh.count; k++) {
         const lit = (k + step) % 3 !== 0;
         c.copy(BULB_COLOURS[(k + Math.floor(step / 3)) % BULB_COLOURS.length]).multiplyScalar(lit ? glow : 0.25);
-        this.mesh.setColorAt(s.start + k, c);
+        mesh.setColorAt(k, c);
       }
+      mesh.instanceColor.needsUpdate = true;
     }
-    this.mesh.instanceColor.needsUpdate = true;
   }
 }

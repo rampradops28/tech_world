@@ -380,7 +380,7 @@ export class Renderer {
     if (f.slow >= 2 && this.quality !== 'low' && this.quality !== 'ultra') {
       f.slow = 0;
       const next = ORDER[ORDER.indexOf(this.quality) + 1];
-      this.setQuality(next);
+      this.setQuality(next, false); // not saved: one slow spell should not decide the next visits
       return QUALITY[next].label;
     }
     return null;

@@ -387,7 +387,7 @@ export class UI {
     this.refreshT = 0;
     const inst = this.current && this.instances[this.current.id];
     if (inst && this.isOpen('panel')) inst.refreshPanel();
-    // challenges are checked only in the place you are in: the others keep running, but you did not do those
+    // challenges are checked only in the place you are in
     for (const d of this.districts) {
       const i = this.instances[d.id];
       if (!i || d !== this.current) continue;

@@ -78,7 +78,7 @@ function districtContext(d, group) {
       const i = interactables.findIndex((x) => x.obj === obj);
       if (i >= 0) interactables.splice(i, 1);
     },
-    // every city's simulation keeps running, but only the one you are in may pop up a message
+    // only the city you are in may pop up a message
     toast: (msg, kind) => { if (ui.current === d && !map.active) ui.toast(msg, kind); },
     // 0 by day, 1 by night
     night: () => view.night,
@@ -365,7 +365,8 @@ function loop() {
     return;
   }
   player.update(dt);
-  for (const inst of Object.values(instances)) inst.update(dt);
+  // only the city you are in runs: the others are far out of sight, and wait as you left them
+  if (here) instances[here.id].update(dt);
   guides.update(dt, camera);
   for (const c of classrooms) c.update(dt);
   if (together.connected) people.update(dt, here?.id ?? null);
